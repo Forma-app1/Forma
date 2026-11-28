@@ -35,13 +35,16 @@ async function appleToken(): Promise<string> {
   return cached.t;
 }
 
-// يجيب العملية من أبل: الإنتاج أول، وبعدها sandbox (TestFlight)
+// يجيب العملية من أبل: الإنتاج أول، وبعدها sandbox (TestFlight).
+// الإنتاج يرد 401 لين ينزل التطبيق في المتجر أول مرة، فنكمل على sandbox.
 async function appleTx(id: string): Promise<Record<string, unknown> | null> {
   const t = await appleToken();
-  for (const host of ["api.storekit.itunes.apple.com", "api.storekit-sandbox.itunes.apple.com"]) {
+  const hosts = ["api.storekit.itunes.apple.com", "api.storekit-sandbox.itunes.apple.com"];
+  for (const host of hosts) {
     const r = await fetch(`https://${host}/inApps/v1/transactions/${encodeURIComponent(id)}`, { headers: { Authorization: "Bearer " + t } });
-    if (r.status === 404) continue;
-    if (!r.ok) throw new Error("apple " + r.status);
+    if (host === hosts[0] && (r.status === 404 || r.status === 401)) continue;
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("apple " + host + " " + r.status);
     const { signedTransactionInfo } = await r.json();
     // الرد جاي من أبل مباشرة عبر TLS، فنقرأ محتواه بدون إعادة تحقق من التوقيع
     const p = String(signedTransactionInfo || "").split(".")[1] || "";
