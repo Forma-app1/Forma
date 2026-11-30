@@ -44,6 +44,13 @@ Reply with ONLY one JSON object, no prose:
 {"menu": true, "picks": [{"name": "اسم الطلب كما في المنيو (بالعربي إذا أمكن)", "grams": 300, "kcal": 450, "protein": 35, "carbs": 40, "fat": 15, "why": "سبب قصير بالعربي"}], "note": "نصيحة قصيرة بالعربي للطلب، مثل الصوص على جنب"}
 If the image is not a menu, return {"menu": false, "picks": []}.`;
 
+const MICROS_SYSTEM = `You review one day of food for a Saudi nutrition app and estimate a few micronutrients.
+You get a list of foods with amounts (grams, pieces or servings) and calories. Use typical Saudi recipes and restaurant values.
+Estimate totals for the whole day: sodium (mg), sugar (g, total sugars), fiber (g).
+Then write up to 2 very short tips in Saudi Arabic about what stands out (e.g. too much salt from fast food, low fiber), naming the foods responsible. No medical claims.
+Reply with ONLY one JSON object, no prose:
+{"sodium": 2100, "sugar": 45, "fiber": 18, "tips": ["نصيحة قصيرة"]}`;
+
 function parse(text: string) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b <= a) return null;
@@ -103,11 +110,13 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad" }, 400); }
   const { code, device, image } = body || {};
-  const mode = body?.mode === "text" ? "text" : body?.mode === "menu" ? "menu" : "photo";
+  const mode = ["text", "menu", "micros"].includes(body?.mode) ? body.mode : "photo";
   const type = ["image/jpeg", "image/png", "image/webp"].includes(body?.type) ? body.type : "image/jpeg";
   // التطبيق يرسل توكن الحساب بدل الكود
   const byAccount = typeof code !== "string";
-  if (mode === "text") {
+  if (mode === "micros") {
+    if (!byAccount || !Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 60) return json({ error: "bad" }, 400);
+  } else if (mode === "text") {
     if (!byAccount || typeof body?.text !== "string" || !body.text.trim() || body.text.length > 300) return json({ error: "bad" }, 400);
   } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > 2_000_000) {
     return json({ error: "bad" }, 400);
@@ -125,7 +134,7 @@ Deno.serve(async (req) => {
     userId = (await u.json()).id;
   }
   // النص رخيص: يكفي إن الحساب مسجّل. الصور والمنيو لها حد يومي وشهري
-  if (mode !== "text") {
+  if (mode !== "text" && mode !== "micros") {
     const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
       method: "POST",
       headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
@@ -152,6 +161,18 @@ Deno.serve(async (req) => {
     if (!r) return json({ error: "ai" }, 502);
     const items = (Array.isArray(r.items) ? r.items : []).slice(0, 12).map(clean).filter((it: any) => it.kcal > 0);
     return json({ fixed: String(r.fixed || "").slice(0, 300), food: items.length > 0, items });
+  }
+
+  if (mode === "micros") {
+    const list = body.items.slice(0, 60).map((it: any) =>
+      `- ${String(it.n || "").slice(0, 60)}: ${String(it.q || "").slice(0, 30)} (${num(it.k, 5000)} kcal)`).join("\n");
+    const t = await ask(MICROS_SYSTEM, "أكل اليوم:\n" + list);
+    const r = t === null ? null : parse(t);
+    if (!r) return json({ error: "ai" }, 502);
+    return json({
+      sodium: num(r.sodium, 20000), sugar: num(r.sugar, 1000), fiber: num(r.fiber, 200),
+      tips: (Array.isArray(r.tips) ? r.tips : []).slice(0, 2).map((x: any) => String(x).slice(0, 140)),
+    });
   }
 
   if (mode === "menu") {
