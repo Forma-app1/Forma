@@ -29,6 +29,21 @@ Reply with ONLY one JSON object, no prose, in this shape:
 {"food": true, "items": [{"name": "اسم الأكل بالعربي (قصير)", "grams": 250, "kcal": 400, "protein": 25, "carbs": 40, "fat": 15}], "confidence": "high|medium|low", "note": "ملاحظة قصيرة بالعربي عن أكبر مصدر للخطأ، مثل كمية الزيت"}
 Numbers are for the visible portion, rounded. Names in Arabic.`;
 
+const TEXT_SYSTEM = `You help a Saudi nutrition app understand what the user ate, typed in Arabic (Saudi dialect) or English, often with typos or slang.
+1) Rewrite the request with correct, common spelling of each food and its quantity, keeping the user's language and dialect, e.g. "حبتين تمر وكوب حليب" or "شاورما دجاج عادي وبيبسي". Keep numbers and units. Do not add foods.
+2) Estimate nutrition for each food for the stated quantity (or one typical Saudi serving if no quantity).
+Reply with ONLY one JSON object, no prose:
+{"fixed": "النص بعد التصحيح", "items": [{"name": "اسم قصير بالعربي", "grams": 100, "kcal": 200, "protein": 10, "carbs": 20, "fat": 8}]}
+If the text is not about food or drink, return {"fixed": "", "items": []}.`;
+
+const MENU_SYSTEM = `You read a restaurant menu photo for a Saudi fitness app and pick what the user should order.
+You get how many calories and grams of protein the user has left today.
+Pick up to 3 single orders from THIS menu that fit the remaining calories best, preferring high protein. If nothing fits, pick the closest lighter options.
+Estimate nutrition for one standard order of each pick, using typical Saudi restaurant portions.
+Reply with ONLY one JSON object, no prose:
+{"menu": true, "picks": [{"name": "اسم الطلب كما في المنيو (بالعربي إذا أمكن)", "grams": 300, "kcal": 450, "protein": 35, "carbs": 40, "fat": 15, "why": "سبب قصير بالعربي"}], "note": "نصيحة قصيرة بالعربي للطلب، مثل الصوص على جنب"}
+If the image is not a menu, return {"menu": false, "picks": []}.`;
+
 function parse(text: string) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b <= a) return null;
@@ -36,14 +51,14 @@ function parse(text: string) {
 }
 const num = (v: unknown, max: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
 
-async function gemini(key: string, image: string, type: string): Promise<string | null> {
+async function gemini(key: string, system: string, prompt: string, image?: string, type = "image/jpeg"): Promise<string | null> {
   for (const model of GEMINI_MODELS) {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "content-type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: "user", parts: [{ inline_data: { mime_type: type, data: image } }, { text: "قدّر الأكل اللي في الصورة." }] }],
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [...(image ? [{ inline_data: { mime_type: type, data: image } }] : []), { text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096 },
       }),
     });
@@ -57,19 +72,19 @@ async function gemini(key: string, image: string, type: string): Promise<string 
   return null;
 }
 
-async function claude(key: string, image: string, type: string): Promise<string | null> {
+async function claude(key: string, system: string, prompt: string, image?: string, type = "image/jpeg"): Promise<string | null> {
   const ai = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
       max_tokens: 1200,
-      system: SYSTEM,
+      system,
       messages: [{
         role: "user",
         content: [
-          { type: "image", source: { type: "base64", media_type: type, data: image } },
-          { type: "text", text: "قدّر الأكل اللي في الصورة." },
+          ...(image ? [{ type: "image", source: { type: "base64", media_type: type, data: image } }] : []),
+          { type: "text", text: prompt },
         ],
       }],
     }),
@@ -88,10 +103,13 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad" }, 400); }
   const { code, device, image } = body || {};
+  const mode = body?.mode === "text" ? "text" : body?.mode === "menu" ? "menu" : "photo";
   const type = ["image/jpeg", "image/png", "image/webp"].includes(body?.type) ? body.type : "image/jpeg";
   // التطبيق يرسل توكن الحساب بدل الكود
   const byAccount = typeof code !== "string";
-  if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > 2_000_000) {
+  if (mode === "text") {
+    if (!byAccount || typeof body?.text !== "string" || !body.text.trim() || body.text.length > 300) return json({ error: "bad" }, 400);
+  } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > 2_000_000) {
     return json({ error: "bad" }, 400);
   }
 
@@ -106,15 +124,49 @@ Deno.serve(async (req) => {
     if (!u.ok) return json({ error: "nolic" }, 403);
     userId = (await u.json()).id;
   }
-  const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
-    method: "POST",
-    headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
-    body: JSON.stringify(byAccount ? { p_user: userId, p_max: DAILY, p_month: MONTHLY } : { p_code: code, p_device: device, p_max: DAILY }),
-  });
-  const ok = gate.ok ? await gate.json() : "server";
-  if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" ? 429 : ok === "nolic" ? 403 : 500);
+  // النص رخيص: يكفي إن الحساب مسجّل. الصور والمنيو لها حد يومي وشهري
+  if (mode !== "text") {
+    const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
+      method: "POST",
+      headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
+      body: JSON.stringify(byAccount ? { p_user: userId, p_max: DAILY, p_month: MONTHLY } : { p_code: code, p_device: device, p_max: DAILY }),
+    });
+    const ok = gate.ok ? await gate.json() : "server";
+    if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" ? 429 : ok === "nolic" ? 403 : 500);
+  }
 
-  const text = GKEY ? await gemini(GKEY, image, type) : await claude(KEY!, image, type);
+  const ask = (system: string, prompt: string, img?: string) =>
+    GKEY ? gemini(GKEY, system, prompt, img, type) : claude(KEY!, system, prompt, img, type);
+  const clean = (it: any) => ({
+    name: String(it.name || "أكل").slice(0, 60),
+    grams: num(it.grams, 3000),
+    kcal: num(it.kcal, 5000),
+    protein: num(it.protein, 400),
+    carbs: num(it.carbs, 800),
+    fat: num(it.fat, 400),
+  });
+
+  if (mode === "text") {
+    const t = await ask(TEXT_SYSTEM, body.text.trim().slice(0, 300));
+    const r = t === null ? null : parse(t);
+    if (!r) return json({ error: "ai" }, 502);
+    const items = (Array.isArray(r.items) ? r.items : []).slice(0, 12).map(clean).filter((it: any) => it.kcal > 0);
+    return json({ fixed: String(r.fixed || "").slice(0, 300), food: items.length > 0, items });
+  }
+
+  if (mode === "menu") {
+    const left = body?.left || {};
+    const prompt = `باقي لي اليوم ${num(left.kcal, 9000)} سعرة و ${num(left.protein, 500)} جرام بروتين. وش أطلب من هالمنيو؟`;
+    const t = await ask(MENU_SYSTEM, prompt, image);
+    const r = t === null ? null : parse(t);
+    if (!r) return json({ error: "ai" }, 502);
+    if (r.menu === false) return json({ menu: false, picks: [] });
+    const picks = (Array.isArray(r.picks) ? r.picks : []).slice(0, 3)
+      .map((it: any) => ({ ...clean(it), why: String(it.why || "").slice(0, 120) })).filter((it: any) => it.kcal > 0);
+    return json({ menu: picks.length > 0, picks, note: String(r.note || "").slice(0, 160) });
+  }
+
+  const text = await ask(SYSTEM, "قدّر الأكل اللي في الصورة.", image);
   if (text === null) return json({ error: "ai" }, 502);
   const r = parse(text);
   if (!r) { console.error("parse", text.slice(0, 500)); return json({ error: "ai" }, 502); }
