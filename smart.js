@@ -33,6 +33,9 @@ function prep(foods){
   cache={n:foods.length,vocab,list};return cache;
 }
 const mapT=w=>{const a=SYN[w]||w,st=stem(a);return SYN[st]?stem(SYN[st]):st};
+/* كلمة ما نعرفها؟ نجرب تبديل ق/ج/غ (قراند = جراند) */
+const SWAPS=[["ق",["ج","غ"]],["ج",["ق","غ"]],["غ",["ج","ق"]],["ك",["ق"]]];
+function fixW(w,V){if(V.has(mapT(w))||SYN[w]||STORE[w]||w.length<3||NUM[w]!=null||UNIT[w]||MEALW[w]||FILL.has(w))return w;for(const [a,bs] of SWAPS){if(!w.includes(a))continue;for(const b of bs){const v=w.split(a).join(b);if(V.has(mapT(v))||SYN[v])return v}}return w}
 const hasW=(n,k)=>k.includes(" ")?n.includes(k):n.split(/\s+/).some(t=>t===k||t===k+"ه"||t==="ال"+k||(k.length>=4&&t.startsWith(k)));
 const pieceG=f=>{const n=norm(f.n).replace(/[()\-]/g," ");for(const [k,g] of PIECE)if(hasW(n,k))return g;return null};
 const serveG=f=>{const n=norm(f.n).replace(/[()\-]/g," ").trim(),t0=n.split(/\s+/)[0],st=w=>n.startsWith(w);
@@ -86,7 +89,7 @@ function parse(text,ctx){
     const items=[],miss=[];let ctxStore=null;
   splitSegs(text,P.vocab).forEach(seg=>{
     const q={num:null,unit:null,small:false,one:false};const Q=[],RW=new Set();let segRaw=seg.join(" ");
-    seg.forEach((w,i)=>{
+    seg.forEach((w0,i)=>{const w=fixW(w0,P.vocab);
       if(/^\d+(\.\d+)?$/.test(w)){const v=parseFloat(w);if(q.num!=null&&q.unit==null&&v<1)q.num+=v;else q.num=v;return}
       if(w==="ونص"||w==="ونصف"){q.num=(q.num||1)+0.5;return}
       if(w==="وربع"){q.num=(q.num||1)+0.25;return}
@@ -129,11 +132,14 @@ function parse(text,ctx){
       scored.push([s,f]);
     });
     scored.sort((a,b)=>b[0]-a[0]);
-    if((!scored.length||scored[0][0]<1.5)&&Qn.length>1){
+    if((!scored.length||scored[0][0]<1.5)&&Qn.length>1&&Qn.every(x=>P.vocab.has(x))){
       let best=null;Qn.forEach(qw=>P.list.forEach(({f,toks})=>{if(f.store&&!(store&&f.store===store[0]))return;let b=0;toks.forEach(t=>{if(t===qw)b=3});if(!b)return;const sc=b-0.35*(toks.length-1);if(!best||sc>best[0])best=[sc,f]}));
       if(best&&best[0]>=2.5){scored.length=0;scored.push(best)}
     }
     if(!scored.length||scored[0][0]<1.5){miss.push(segRaw);return}
+    /* كلمة ما نعرفها أبدا (مو بأي أكلة): ما نخمّن، نخليها للذكاء */
+    const known=x=>P.vocab.has(x)||[...P.vocab].some(t=>(x.length>=3&&t.startsWith(x))||(t.length>=3&&x.startsWith(t)));
+    if(Qn.some(x=>!known(x))){miss.push(segRaw);return}
     const alts=scored.slice(0,6).map(x=>x[1]);const f=alts[0];
     q.last=ctx.lastAmt&&ctx.lastAmt[f.fid];
     items.push({key,q,alts,f,amt:Math.round(amtFor(f,q)*100)/100,text:segRaw});
@@ -144,7 +150,7 @@ function search(text,ctx){
   const foods=ctx.foods||[];const P=prep(foods);
   const raw=norm(text).replace(/[()\-]/g," ").split(/\s+/).filter(Boolean);
   const valid=new Set(ctx.stores||[]);let sname=null;
-  const Q=[];raw.forEach(w=>{if(FILL.has(w)&&w.length<3)return;let s=SYN[w]||w;const st=stem(s);const st2=mapT(w);Q.push(st2)});
+  const Q=[];raw.forEach(w=>{if(FILL.has(w)&&w.length<3)return;Q.push(mapT(fixW(w,P.vocab)))});
   const sw=Q.filter(x=>STORE[x]&&valid.has(STORE[x])),pick=sw.find(x=>STORE[x]!=="شاورما")||sw[0];if(pick){sname=STORE[pick];Q.splice(Q.indexOf(pick),1)}
   if(!Q.length&&!sname)return [];
   const out=[];
