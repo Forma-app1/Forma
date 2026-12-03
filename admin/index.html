@@ -33,9 +33,9 @@ h2{font-size:18px;margin:0 0 10px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{color:var(--mute);font-weight:600;text-align:start;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;text-align:start;white-space:nowrap;padding:6px 8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
-td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600}
 .t-apple{background:rgba(255,122,61,.18);color:var(--org)}.t-zid{background:rgba(95,224,192,.15);color:var(--mint)}.t-none{background:#232b29;color:var(--mute)}
 .scroll{overflow-x:auto}
@@ -79,7 +79,7 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 
     <section>
       <h2>آخر الحسابات والمشتريات</h2>
-      <div class="panel scroll"><table class="stack"><thead><tr><th>الإيميل</th><th>العضوية</th><th>التسجيل</th><th>التفعيل</th></tr></thead><tbody id="recent"></tbody></table></div>
+      <div class="panel scroll"><table class="stack"><thead><tr><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">التفعيل</th></tr></thead><tbody id="recent"></tbody></table></div>
     </section>
 
     <section class="two">
