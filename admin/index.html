@@ -4,44 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#101413">
+<meta name="theme-color" content="#0c1215">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="لوحة فورما">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <title>لوحة فورما</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#101413;--card:#182220;--line:#24302d;--ink:#eef4f1;--mute:#93a39e;--mint:#5fe0c0;--org:#ff7a3d;--red:#ff6b6b}
+:root{--bg:#0c1215;--card:#141d21;--line:#223036;--ink:#eef4f3;--mute:#91a3a3;--mint:#5fe0c0;--deep:#3a6b60;--org:#ff7a3d;--red:#ff6b6b;--gold:#e7c27a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));overflow-x:clip}
 .wrap{max-width:1100px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 8px}
-.brand{font-weight:700;letter-spacing:.2em;font-size:14px;color:var(--mint)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2em;font-size:14px;color:var(--ink)}
+.brand img{width:30px;height:30px;border-radius:8px}
 h1{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:8px 0 4px;text-wrap:balance}
 .sub{color:var(--mute);margin:0 0 20px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 .k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.k b{display:block;font-size:clamp(26px,6vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.k b{display:block;font-size:clamp(26px,6vw,34px);line-height:1.15;font-variant-numeric:tabular-nums}
 .k span{color:var(--mute);font-size:14px}
 .k small{display:block;color:var(--mint);font-size:13px;margin-top:2px}
-.k.hot b{color:var(--org)}
+.k.hot b{color:var(--org)}.k.gold b{color:var(--gold)}
+.meter{height:6px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--gold);border-radius:99px}
 section{margin-top:22px}
-h2{font-size:18px;margin:0 0 10px}
+h2{font-size:18px;margin:0 0 4px}
+.hint{color:var(--mute);font-size:13px;margin:0 0 10px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
-.fig{position:relative;height:220px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:220px}.fig.sm{height:160px}.fig svg{position:absolute;inset:0;width:100%;height:100%;direction:ltr}
 .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(96px,30%) minmax(0,1fr) 76px;align-items:center;gap:10px;font-size:14px}
+.bar .tr{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.bar .tr i{display:block;height:100%;border-radius:99px;background:var(--mint)}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}.bar .v small{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#1b262a;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}.chip b{font-variant-numeric:tabular-nums;margin-inline-start:6px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{color:var(--mute);font-weight:600;text-align:start;white-space:nowrap;padding:6px 8px;border-bottom:1px solid var(--line)}
 td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{color:var(--mute)}
 .tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600}
-.t-apple{background:rgba(255,122,61,.18);color:var(--org)}.t-zid{background:rgba(95,224,192,.15);color:var(--mint)}.t-none{background:#232b29;color:var(--mute)}
+.t-apple{background:rgba(255,122,61,.18);color:var(--org)}.t-zid{background:rgba(95,224,192,.15);color:var(--mint)}.t-plus{background:rgba(231,194,122,.18);color:var(--gold)}.t-none{background:#1d272a;color:var(--mute)}
 .scroll{overflow-x:auto}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 .login{max-width:380px;margin:12vh auto 0}
+.login img{width:64px;height:64px;border-radius:16px;display:block;margin-bottom:12px}
 input,button{font:inherit;font-size:16px;border-radius:12px;min-height:48px}
 input{width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 14px;margin:8px 0;direction:ltr;text-align:left}
 input:focus,button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
@@ -49,15 +66,16 @@ button{background:var(--mint);color:#0b1210;border:0;font-weight:700;padding:0 1
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);width:auto;min-height:40px;font-size:14px}
 .msg{color:var(--mute);font-size:14px;min-height:22px}.msg.err{color:var(--red)}
 .empty{color:var(--mute);font-size:14px;padding:8px}
-@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:start}.stack td:empty{display:none}.stack td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mute)}}
 @media(prefers-reduced-motion:no-preference){.k{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><div class="brand">FORMA</div><div id="hdr"></div></header>
+  <header><div class="brand"><img src="icon-192.png?v=2" alt="">FORMA</div><div id="hdr"></div></header>
 
   <div id="login" class="login" hidden>
+    <img src="icon-192.png?v=2" alt="">
     <h1>لوحة فورما</h1>
     <p class="sub">سجّل دخولك بإيميلك، ونرسل لك رمزا.</p>
     <form id="f1"><input id="em" type="email" autocomplete="email" placeholder="you@gmail.com" required><button>أرسل الرمز</button></form>
@@ -72,14 +90,37 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 
     <section>
       <h2>آخر 30 يوم</h2>
+      <p class="hint">كل عمود يوم، والأقدم يمين. النقطة البرتقالية شراء.</p>
       <div class="panel"><div class="fig"><svg id="chart"></svg></div>
-        <div class="legend"><span><i style="background:var(--mint)"></i>مستخدمين نشطين</span><span><i style="background:#3a6b60"></i>تثبيت جديد</span><span><i style="background:var(--org)"></i>مبيعات</span></div>
+        <div class="legend"><span><i style="background:var(--mint)"></i>مستخدمين نشطين</span><span><i style="background:var(--deep)"></i>تثبيت جديد</span><span><i style="background:var(--org)"></i>مبيعات واشتراكات</span></div>
       </div>
     </section>
 
     <section>
+      <h2>رحلة المستخدم</h2>
+      <p class="hint">من اللي ثبتوا التطبيق آخر 30 يوم، كم واحد وصل لكل خطوة.</p>
+      <div class="panel bars" id="funnel"></div>
+    </section>
+
+    <section class="two">
+      <div><h2>استخدام المزايا</h2><p class="hint">آخر 7 أيام، وبين قوسين عدد الأجهزة.</p>
+        <div class="panel scroll"><table><thead><tr><th>الميزة</th><th class="n">7 أيام</th><th class="n">الكل</th></tr></thead><tbody id="feats"></tbody></table></div></div>
+      <div><h2>كيف يسجلون أكلهم</h2><p class="hint">آخر 30 يوم، وبين قوسين عدد الأجهزة.</p>
+        <div class="panel bars" id="via"></div>
+        <h2 style="margin-top:18px">الثيمات</h2><p class="hint">آخر ثيم لكل جهاز.</p>
+        <div class="panel chips" id="themes"></div></div>
+    </section>
+
+    <section class="two">
+      <div><h2>أوقات الاستخدام</h2><p class="hint">مرات فتح التطبيق حسب الساعة، آخر 14 يوم (بتوقيت الرياض).</p>
+        <div class="panel"><div class="fig sm"><svg id="hours"></svg></div></div></div>
+      <div><h2>النسخ</h2><p class="hint">الأجهزة النشطة آخر 7 أيام حسب نسخة التطبيق.</p>
+        <div class="panel bars" id="vers"></div></div>
+    </section>
+
+    <section>
       <h2>آخر الحسابات والمشتريات</h2>
-      <div class="panel scroll"><table class="stack"><thead><tr><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">التفعيل</th></tr></thead><tbody id="recent"></tbody></table></div>
+      <div class="panel scroll"><table class="stack"><thead><tr><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">التفعيل</th><th class="n">آخر دخول</th></tr></thead><tbody id="recent"></tbody></table></div>
     </section>
 
     <section>
@@ -88,7 +129,7 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
     </section>
 
     <section class="two">
-      <div><h2>يرجعون؟</h2><div class="panel scroll"><table><thead><tr><th>يوم البداية</th><th>ثبّتوا</th><th>رجعوا ثاني يوم</th><th>بعد أسبوع</th></tr></thead><tbody id="ret"></tbody></table></div></div>
+      <div><h2>يرجعون؟</h2><div class="panel scroll"><table><thead><tr><th>يوم البداية</th><th class="n">ثبّتوا</th><th class="n">ثاني يوم</th><th class="n">بعد أسبوع</th></tr></thead><tbody id="ret"></tbody></table></div></div>
       <div><h2>الأعطال (14 يوم)</h2><div class="panel" id="errs"></div></div>
     </section>
   </main>
@@ -96,13 +137,25 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 <script>
 {
 const URL_="https://ywqguielxzzpqubgneoa.supabase.co", KEY="sb_publishable_aq-qeqG_fzGVm88wx1XA5w_tX6-Ddcn", SK="forma_admin_sess";
+const PRICE=34.99; // سعر عضوية المؤسس في أبل (ريال)
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=n=>Number(n||0).toLocaleString("ar-SA");
-const dt=s=>s?new Date(s).toLocaleString("ar-SA",{timeZone:"Asia/Riyadh",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+const fmt=n=>Number(n||0).toLocaleString("en-US");
+const money=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const pct=(a,b)=>b?Math.round(a*100/b)+"%":"0%";
+const LOC="ar-u-nu-latn-ca-gregory";
+const dt=s=>s?new Date(s).toLocaleString(LOC,{timeZone:"Asia/Riyadh",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
 const dshort=s=>{const [y,m,d]=s.split("-");return `${+d}/${+m}`};
 let sess=null; try{sess=JSON.parse(localStorage.getItem(SK)||"null")}catch(e){}
 const save=s=>{sess=s;try{s?localStorage.setItem(SK,JSON.stringify(s)):localStorage.removeItem(SK)}catch(e){}};
+
+const FEAT={food_add:"تسجيل أكل",voice_use:"البحث بالصوت",photo_use:"صور أكلك",ai_text:"البحث الذكي بالذكاء",ai_label:"قراءة ملصق القيم",menu_use:"قراءة المنيو",
+  workout_done:"تمرين مكتمل",weight_log:"تسجيل وزن",copy_day:"نسخ يوم",micros:"المغذيات الدقيقة",focus_guide:"دليل التركيز",program_edit:"تعديل برنامج",
+  health_prompt:"طلب Apple Health",health_on:"ربط Apple Health",health_extras:"بيانات صحة إضافية",reminders_on:"تفعيل التذكيرات",
+  sign_in:"تسجيل دخول",paywall_view:"شاشة الاشتراك",purchase_done:"شراء عضوية المؤسس",plus_start:"اشتراك بلس",offer_open:"فتح كود الخصم",offer_code:"استخدام كود خصم",
+  apple_fail:"فشل الدخول بأبل",first_meal_view:"شاشة أول وجبة",first_meal_done:"أول وجبة",first_day_done:"أول يوم مكتمل"};
+const VIA={item:"من القائمة",smart:"البحث الذكي",photo:"صور أكلك",suggest:"محتار وش تاكل",saved:"وجبة محفوظة",voice:"بالصوت",barcode:"الباركود",menu:"المنيو"};
+const THEME={light:"فاتح",dark:"ليلي",charcoal:"فحمي",system:"حسب الجهاز",gold:"ذهبي"};
 
 async function auth(path,body){
   const r=await fetch(`${URL_}/auth/v1/${path}`,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -141,55 +194,91 @@ async function load(){
   render(d);
 }
 
+const bars=(rows,max)=>rows.map(([l,v,extra])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><i style="width:${max?Math.max(2,Math.round(v*100/max)):0}%"></i></div><span class="v">${fmt(v)}${extra?` <small>${esc(extra)}</small>`:""}</span></div>`).join("");
+
 function render(d){
   $("title").textContent = d.sales_today>0 ? `${fmt(d.sales_today)} شراء اليوم 🎉` : `${fmt(d.installs_today)} تثبيت اليوم، و${fmt(d.active_today)} نشطين`;
-  $("stamp").textContent="آخر تحديث "+new Date().toLocaleTimeString("ar-SA",{hour:"numeric",minute:"2-digit"})+" · يتحدث كل دقيقة";
+  $("stamp").textContent="آخر تحديث "+new Date().toLocaleTimeString(LOC,{hour:"numeric",minute:"2-digit"})+" · يتحدث كل دقيقة";
+  const seats=(d.founders||0)+(d.founders_left||0);
+  const perUser=d.active_7d?(d.opens_7d/d.active_7d).toFixed(1):"0";
   const K=[
-    ["مبيعات أبل",d.sales_total,`اليوم ${fmt(d.sales_today)} · أسبوع ${fmt(d.sales_7d)}`,1],
-    ["المؤسسين",d.founders,`زد ${fmt(d.founders_zid)} · باقي ${fmt(d.founders_left)} مقعد`],
-    ["تثبيت الآيفون",d.installs,`اليوم ${fmt(d.installs_today)}`],
-    ["نشطين",d.active_7d,`اليوم ${fmt(d.active_today)} · آخر 7 أيام`],
-    ["مشتركين بلس",d.plus_active,"اشتراك فعّال"],
-    ["حسابات",d.accounts,`اليوم ${fmt(d.accounts_today)}`],
-    ["أكل مسجّل",d.food_7d,`تمارين ${fmt(d.workouts_7d)} · آخر 7 أيام`],
+    ["مبيعات أبل",fmt(d.sales_total),`اليوم ${fmt(d.sales_today)} · أسبوع ${fmt(d.sales_7d)}`,"hot"],
+    ["إيراد المؤسسين (ريال)",money(d.sales_total*PRICE),"تقريبي، قبل الضريبة وعمولة أبل"],
+    ["المؤسسين",fmt(d.founders),`زد ${fmt(d.founders_zid)} · باقي ${fmt(d.founders_left)} مقعد`,"gold",seats?d.founders/seats:0],
+    ["مشتركين بلس",fmt(d.plus_active),`فعّال الحين · كل الاشتراكات ${fmt(d.plus_total)}`,"gold"],
+    ["تثبيت الآيفون",fmt(d.installs),`اليوم ${fmt(d.installs_today)} · أسبوع ${fmt(d.installs_7d)}`],
+    ["نشطين",fmt(d.active_7d),`اليوم ${fmt(d.active_today)} · 7 أيام · شهر ${fmt(d.active_30d)}`],
+    ["فتح التطبيق",perUser,`مرة لكل مستخدم بالأسبوع (${fmt(d.opens_7d)} فتحة)`],
+    ["حسابات",fmt(d.accounts),`اليوم ${fmt(d.accounts_today)} · أسبوع ${fmt(d.accounts_7d)}`],
+    ["أكل مسجّل",fmt(d.food_7d),`تمارين ${fmt(d.workouts_7d)} · آخر 7 أيام`],
   ];
-  $("kpis").innerHTML=K.map(([l,v,s,h])=>`<div class="k${h?" hot":""}"><span>${esc(l)}</span><b>${fmt(v)}</b><small>${esc(s)}</small></div>`).join("");
+  $("kpis").innerHTML=K.map(([l,v,s,c,m])=>`<div class="k${c?" "+c:""}"><span>${esc(l)}</span><b class="num">${esc(v)}</b><small>${esc(s)}</small>${m!=null?`<div class="meter"><i style="width:${Math.round(m*100)}%"></i></div>`:""}</div>`).join("");
 
-  const days=d.days||[];
+  const f=d.funnel||{}, fi=f.installs||0;
+  $("funnel").innerHTML=fi?bars([
+    ["ثبّت التطبيق",fi,"100%"],
+    ["شاف شاشة الاشتراك",f.paywall||0,pct(f.paywall,fi)],
+    ["سجّل حساب",f.signed||0,pct(f.signed,fi)],
+    ["سجّل أكل",f.first_meal||0,pct(f.first_meal,fi)],
+    ["اشترى أو اشترك",f.bought||0,pct(f.bought,fi)],
+  ],fi):'<div class="empty">ما فيه تثبيت آخر 30 يوم</div>';
+
+  $("feats").innerHTML=(d.features||[]).map(x=>`<tr><td>${esc(FEAT[x.name]||x.name)}</td><td class="n">${fmt(x.n7)} <small>(${fmt(x.u7)})</small></td><td class="n">${fmt(x.n)} <small>(${fmt(x.u)})</small></td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما فيه بيانات</td></tr>';
+
+  const via=d.food_via||[], vmax=Math.max(0,...via.map(x=>x.n));
+  $("via").innerHTML=via.length?bars(via.map(x=>[VIA[x.via]||x.via,x.n,`(${fmt(x.u)})`]),vmax):'<div class="empty">ما فيه أكل مسجل</div>';
+
+  $("themes").innerHTML=(d.themes||[]).map(x=>`<span class="chip">${esc(THEME[x.th]||x.th)}<b>${fmt(x.n)}</b></span>`).join("")||'<div class="empty">ما فيه بيانات</div>';
+
+  const vs=(d.versions||[]).slice().sort((a,b)=>String(b.ver).localeCompare(String(a.ver),"en",{numeric:true})), vsmax=Math.max(0,...vs.map(x=>x.users));
+  $("vers").innerHTML=vs.length?bars(vs.map(x=>["نسخة "+x.ver,x.users]),vsmax):'<div class="empty">ما فيه بيانات</div>';
+
   $("recent").innerHTML=(d.recent||[]).map(r=>{
-    const tag=r.plan?`<span class="tag ${r.source==="apple"?"t-apple":"t-zid"}">${r.plan==="plus"?"بلس":r.source==="apple"?"شراء أبل":"مؤسس زد"}</span>`:'<span class="tag t-none">بدون</span>';
-    return `<tr><td data-l="الإيميل" style="direction:ltr;text-align:right">${esc(r.email)}</td><td data-l="العضوية">${tag}</td><td data-l="التسجيل" class="n">${esc(dt(r.created_at))}</td><td data-l="التفعيل" class="n">${esc(dt(r.activated_at))}</td></tr>`}).join("")||'<tr><td class="empty">ما فيه حسابات للحين</td></tr>';
+    const tag=r.plan?`<span class="tag ${r.plan==="plus"?"t-plus":r.source==="apple"?"t-apple":"t-zid"}">${r.plan==="plus"?"بلس":r.source==="apple"?"مؤسس أبل":"مؤسس زد"}</span>${r.offer_code?` <span class="tag t-none" style="direction:ltr">${esc(r.offer_code)}</span>`:""}`:'<span class="tag t-none">بدون</span>';
+    return `<tr><td data-l="الإيميل" style="direction:ltr;text-align:right">${esc(r.email)}</td><td data-l="العضوية">${tag}</td><td data-l="التسجيل" class="n">${esc(dt(r.created_at))}</td><td data-l="التفعيل" class="n">${esc(dt(r.activated_at))}</td><td data-l="آخر دخول" class="n">${esc(dt(r.last_sign_in_at))}</td></tr>`}).join("")||'<tr><td class="empty">ما فيه حسابات للحين</td></tr>';
 
-  $("ret").innerHTML=(d.retention||[]).slice(0,10).map(r=>{const p=x=>r.n?Math.round(x*100/r.n)+"%":"";
-    return `<tr><td>${esc(dshort(r.d0))}</td><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.d1)} <small style="color:var(--mute)">${p(r.d1)}</small></td><td class="n">${fmt(r.d7)}</td></tr>`}).join("")||'<tr><td class="empty">ما فيه بيانات</td></tr>';
+  $("ret").innerHTML=(d.retention||[]).slice(0,10).map(r=>`<tr><td>${esc(dshort(r.d0))}</td><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.d1)} <small>${pct(r.d1,r.n)}</small></td><td class="n">${fmt(r.d7)} <small>${pct(r.d7,r.n)}</small></td></tr>`).join("")||'<tr><td class="empty" colspan="4">ما فيه بيانات</td></tr>';
 
   $("codes").innerHTML=(d.codes||[]).map(c=>`<tr><td style="direction:ltr;text-align:right;font-weight:700">${esc(c.code)}</td><td class="n">${fmt(c.sales)}</td><td class="n">${fmt(c.confirmed)}</td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما انستخدم أي كود للحين</td></tr>';
 
   $("errs").innerHTML=(d.errors||[]).length?(d.errors).map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="direction:ltr;text-align:left;font-size:13px;overflow-wrap:anywhere">${esc(e.message)}</div><small style="color:var(--mute)">${fmt(e.times)} مرة · ${fmt(e.devices)} جهاز · نسخة ${esc(e.last_ver)}</small></div>`).join(""):'<div class="empty">ما فيه أعطال ✓</div>';
 
-  chartData=days; draw();
+  chartData=d.days||[]; hourData=d.hours||[]; draw(); drawHours();
 }
 
-let chartData=[]; const s=$("chart");
+let chartData=[], hourData=[]; const s=$("chart"), hs=$("hours");
 function draw(){
   const W=s.clientWidth,H=s.clientHeight,days=chartData; if(!W||!days.length) return;
-  const pad={t:14,b:26,l:8,r:30}, n=days.length, bw=(W-pad.l-pad.r)/n;
+  const pad={t:18,b:26,l:8,r:30}, n=days.length, bw=(W-pad.l-pad.r)/n;
   const max=Math.max(4,...days.map(x=>Math.max(x.active,x.installs)));
   const y=v=>pad.t+(H-pad.t-pad.b)*(1-v/max);
   let g="";
-  for(const v of [max,Math.round(max/2)]) g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#24302d"/><text x="${W-4}" y="${y(v)+4}" fill="#93a39e" font-size="11" text-anchor="end">${v}</text>`;
+  for(const v of [max,Math.round(max/2)]) g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#223036"/><text x="${W-4}" y="${y(v)+4}" fill="#91a3a3" font-size="11" text-anchor="end">${v}</text>`;
   days.forEach((x,i)=>{
     const X=W-pad.r-(i+1)*bw; // يمين لليسار: أقدم يوم يمين
-    const w=Math.max(2,bw*.7), ox=X+(bw-w)/2;
-    g+=`<rect x="${ox}" y="${y(x.active)}" width="${w}" height="${H-pad.b-y(x.active)}" rx="2" fill="#5fe0c0" opacity=".85"><title>${x.d}: ${x.active} نشط، ${x.installs} تثبيت، ${x.sales} شراء</title></rect>`;
+    const w=Math.max(2,bw*.7), ox=X+(bw-w)/2, buys=(x.sales||0)+(x.subs||0);
+    g+=`<rect x="${ox}" y="${y(x.active)}" width="${w}" height="${H-pad.b-y(x.active)}" rx="2" fill="#5fe0c0" opacity=".85"><title>${x.d}: ${x.active} active, ${x.installs} installs, ${x.sales} founders, ${x.subs||0} plus, ${x.food} food</title></rect>`;
     g+=`<rect x="${ox+w*.2}" y="${y(x.installs)}" width="${w*.6}" height="${H-pad.b-y(x.installs)}" rx="2" fill="#3a6b60"/>`;
-    if(x.sales>0) g+=`<circle cx="${ox+w/2}" cy="${y(x.active)-9}" r="5" fill="#ff7a3d"/>${W>520?`<text x="${ox+w/2}" y="${y(x.active)-17}" fill="#ff7a3d" font-size="11" text-anchor="middle">${x.sales}</text>`:""}`;
+    if(buys>0) g+=`<circle cx="${ox+w/2}" cy="${y(x.active)-9}" r="5" fill="#ff7a3d"/>${W>520?`<text x="${ox+w/2}" y="${y(x.active)-17}" fill="#ff7a3d" font-size="11" text-anchor="middle">${buys}</text>`:""}`;
     const every=W<520?7:5;
-    if(i%every===0||i===n-1) g+=`<text x="${ox+w/2}" y="${H-8}" fill="#93a39e" font-size="11" text-anchor="middle">${dshort(x.d)}</text>`;
+    if(i%every===0||(i===n-1&&i%every>=every/2)) g+=`<text x="${ox+w/2}" y="${H-8}" fill="#91a3a3" font-size="11" text-anchor="middle">${dshort(x.d)}</text>`;
   });
   s.innerHTML=g;
 }
-const ro=new ResizeObserver(draw); ro.observe(s);
+function drawHours(){
+  const W=hs.clientWidth,H=hs.clientHeight,h=hourData; if(!W||h.length!==24) return;
+  const pad={t:10,b:22,l:6,r:6}, bw=(W-pad.l-pad.r)/24, max=Math.max(1,...h);
+  const y=v=>pad.t+(H-pad.t-pad.b)*(1-v/max);
+  const lab=i=>i===0?"12am":i<12?i+"am":i===12?"12pm":(i-12)+"pm";
+  let g="", top=h.indexOf(max);
+  h.forEach((v,i)=>{
+    const X=W-pad.r-(i+1)*bw, w=Math.max(2,bw*.7), ox=X+(bw-w)/2; // 12 الليل يمين
+    g+=`<rect x="${ox}" y="${y(v)}" width="${w}" height="${H-pad.b-y(v)}" rx="2" fill="${i===top?"#ff7a3d":"#5fe0c0"}" opacity="${i===top?1:.8}"><title>${lab(i)}: ${v}</title></rect>`;
+    if(i%6===0) g+=`<text x="${ox+w/2}" y="${H-6}" fill="#91a3a3" font-size="11" text-anchor="middle">${lab(i)}</text>`;
+  });
+  hs.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>{draw();drawHours()}); ro.observe(s); ro.observe(hs);
 load(); setInterval(()=>{if(!$("dash").hidden&&!document.hidden) load()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("dash").hidden) load()});
 }
