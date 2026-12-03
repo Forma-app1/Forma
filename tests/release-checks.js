@@ -28,7 +28,7 @@ module.exports = function releaseChecks() {
   if (base) {
     let changed = [];
     try { changed = git(["diff", "--name-only", base, "--"]).split("\n").filter(Boolean); } catch (e) { console.log("  skip cache-bump: cannot diff against " + base); }
-    const shipped = changed.filter(f => !/^(tests|tools|supabase|\.github)\/|\.md$/.test(f));
+    const shipped = changed.filter(f => !/^(tests|tools|supabase|admin|\.github)\/|\.md$/.test(f)); // admin/ خارج كاش الـ SW
     if (shipped.length) {
       let old = {};
       try { old.root = cacheOf(git(["show", base + ":sw.js"])); old.j = cacheOf(git(["show", base + ":jawad/sw.js"])); } catch (e) {}
