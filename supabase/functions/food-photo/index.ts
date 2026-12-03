@@ -36,6 +36,13 @@ Reply with ONLY one JSON object, no prose:
 {"fixed": "النص بعد التصحيح", "items": [{"name": "اسم قصير بالعربي", "grams": 100, "kcal": 200, "protein": 10, "carbs": 20, "fat": 8}]}
 If the text is not about food or drink, return {"fixed": "", "items": []}.`;
 
+const LABEL_SYSTEM = `You read a packaged food's nutrition facts label (Arabic or English) for a Saudi fitness app.
+Return ONLY JSON with values PER 100 g (or per 100 ml for drinks):
+{"label": true, "name": "اسم المنتج بالعربي إذا ظاهر وإلا كما هو مكتوب، مع الماركة", "kcal": 0, "protein": 0, "carbs": 0, "fat": 0, "serving_g": 0}
+If the label only gives values per serving, convert to per 100 g using the serving size. If energy is only in kJ, divide by 4.184.
+serving_g is the serving size in grams if printed, else 0. Read the numbers exactly; do not guess.
+If the image is not a nutrition label, return {"label": false}.`;
+
 const MENU_SYSTEM = `You read a restaurant menu photo for a Saudi fitness app and pick what the user should order.
 You get how many calories and grams of protein the user has left today.
 Pick up to 3 single orders from THIS menu that fit the remaining calories best, preferring high protein. If nothing fits, pick the closest lighter options.
@@ -56,6 +63,7 @@ function parse(text: string) {
   if (a < 0 || b <= a) return null;
   try { return JSON.parse(text.slice(a, b + 1)); } catch { return null; }
 }
+const num1 = (v: unknown, max: number) => { const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
 const num = (v: unknown, max: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
 
 async function gemini(key: string, system: string, prompt: string, image?: string, type = "image/jpeg"): Promise<string | null> {
@@ -110,7 +118,7 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad" }, 400); }
   const { code, device, image } = body || {};
-  const mode = ["text", "menu", "micros"].includes(body?.mode) ? body.mode : "photo";
+  const mode = ["text", "menu", "micros", "label"].includes(body?.mode) ? body.mode : "photo";
   const type = ["image/jpeg", "image/png", "image/webp"].includes(body?.type) ? body.type : "image/jpeg";
   // التطبيق يرسل توكن الحساب بدل الكود
   const byAccount = typeof code !== "string";
@@ -172,6 +180,18 @@ Deno.serve(async (req) => {
     return json({
       sodium: num(r.sodium, 20000), sugar: num(r.sugar, 1000), fiber: num(r.fiber, 200),
       tips: (Array.isArray(r.tips) ? r.tips : []).slice(0, 2).map((x: any) => String(x).slice(0, 140)),
+    });
+  }
+
+  if (mode === "label") {
+    const t = await ask(LABEL_SYSTEM, "اقرأ جدول القيم الغذائية لكل 100 جرام.", image);
+    const r = t === null ? null : parse(t);
+    if (!r) return json({ error: "ai" }, 502);
+    if (r.label === false) return json({ label: false });
+    return json({
+      label: true, name: String(r.name || "").slice(0, 80),
+      kcal: num1(r.kcal, 950), protein: num1(r.protein, 100), carbs: num1(r.carbs, 100), fat: num1(r.fat, 100),
+      serving_g: num(r.serving_g, 2000),
     });
   }
 

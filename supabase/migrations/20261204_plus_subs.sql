@@ -30,3 +30,6 @@ begin
 end $$;
 revoke all on function public.iap_grant_sub(uuid, text, timestamptz) from public, anon, authenticated;
 grant execute on function public.iap_grant_sub(uuid, text, timestamptz) to service_role;
+
+-- كود خصم المسوّق (Offer Code من أبل) على سطر العضوية
+alter table public.licenses add column if not exists offer_code text;

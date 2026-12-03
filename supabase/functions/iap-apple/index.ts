@@ -70,6 +70,16 @@ Deno.serve(async (req) => {
     const pid = String(tx.productId);
     if (tx.bundleId !== BUNDLE || (!PRODUCTS.includes(pid) && !SUBS.includes(pid))) return json({ err: "product" });
     if (tx.revocationDate) return json({ err: "revoked" });
+    // كود خصم مسوّق (offerType 3 = Offer Code): نحفظه على سطر العضوية للعمولة
+    const offer = Number(tx.offerType) === 3 && tx.offerIdentifier ? String(tx.offerIdentifier).slice(0, 64) : null;
+    const tagOffer = async (hash: string) => {
+      if (!offer) return;
+      await fetch(SB + "/rest/v1/licenses?hash=eq." + encodeURIComponent(hash), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: "Bearer " + SERVICE },
+        body: JSON.stringify({ offer_code: offer }),
+      });
+    };
     if (SUBS.includes(pid)) {
       // فورما بلس: نعطي الحساب الخطة لين تاريخ الانتهاء من أبل
       const exp = Number(tx.expiresDate || 0);
@@ -79,14 +89,18 @@ Deno.serve(async (req) => {
         headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: "Bearer " + SERVICE },
         body: JSON.stringify({ p_user: user.id, p_ref: String(tx.originalTransactionId), p_until: new Date(exp).toISOString() }),
       });
-      return json(await r.json());
+      const out = await r.json();
+      await tagOffer("apple-sub:" + String(tx.originalTransactionId));
+      return json(out);
     }
     const r = await fetch(SB + "/rest/v1/rpc/iap_grant", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: "Bearer " + SERVICE },
       body: JSON.stringify({ p_user: user.id, p_ref: String(tx.originalTransactionId), p_source: "apple" }),
     });
-    return json(await r.json());
+    const out = await r.json();
+    await tagOffer("apple:" + String(tx.originalTransactionId));
+    return json(out);
   } catch (e) {
     console.error("iap-apple", (e as Error).message);
     return json({ err: "server" }, 502);

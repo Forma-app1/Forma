@@ -82,6 +82,11 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
       <div class="panel scroll"><table class="stack"><thead><tr><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">التفعيل</th></tr></thead><tbody id="recent"></tbody></table></div>
     </section>
 
+    <section>
+      <h2>أكواد المسوّقين</h2>
+      <div class="panel scroll"><table><thead><tr><th>الكود</th><th class="n">مبيعات</th><th class="n">مؤكدة بحساب</th></tr></thead><tbody id="codes"></tbody></table></div>
+    </section>
+
     <section class="two">
       <div><h2>يرجعون؟</h2><div class="panel scroll"><table><thead><tr><th>يوم البداية</th><th>ثبّتوا</th><th>رجعوا ثاني يوم</th><th>بعد أسبوع</th></tr></thead><tbody id="ret"></tbody></table></div></div>
       <div><h2>الأعطال (14 يوم)</h2><div class="panel" id="errs"></div></div>
@@ -144,6 +149,7 @@ function render(d){
     ["المؤسسين",d.founders,`زد ${fmt(d.founders_zid)} · باقي ${fmt(d.founders_left)} مقعد`],
     ["تثبيت الآيفون",d.installs,`اليوم ${fmt(d.installs_today)}`],
     ["نشطين",d.active_7d,`اليوم ${fmt(d.active_today)} · آخر 7 أيام`],
+    ["مشتركين بلس",d.plus_active,"اشتراك فعّال"],
     ["حسابات",d.accounts,`اليوم ${fmt(d.accounts_today)}`],
     ["أكل مسجّل",d.food_7d,`تمارين ${fmt(d.workouts_7d)} · آخر 7 أيام`],
   ];
@@ -151,11 +157,13 @@ function render(d){
 
   const days=d.days||[];
   $("recent").innerHTML=(d.recent||[]).map(r=>{
-    const tag=r.plan?`<span class="tag ${r.source==="apple"?"t-apple":"t-zid"}">${r.source==="apple"?"شراء أبل":"مؤسس زد"}</span>`:'<span class="tag t-none">بدون</span>';
+    const tag=r.plan?`<span class="tag ${r.source==="apple"?"t-apple":"t-zid"}">${r.plan==="plus"?"بلس":r.source==="apple"?"شراء أبل":"مؤسس زد"}</span>`:'<span class="tag t-none">بدون</span>';
     return `<tr><td data-l="الإيميل" style="direction:ltr;text-align:right">${esc(r.email)}</td><td data-l="العضوية">${tag}</td><td data-l="التسجيل" class="n">${esc(dt(r.created_at))}</td><td data-l="التفعيل" class="n">${esc(dt(r.activated_at))}</td></tr>`}).join("")||'<tr><td class="empty">ما فيه حسابات للحين</td></tr>';
 
   $("ret").innerHTML=(d.retention||[]).slice(0,10).map(r=>{const p=x=>r.n?Math.round(x*100/r.n)+"%":"";
     return `<tr><td>${esc(dshort(r.d0))}</td><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.d1)} <small style="color:var(--mute)">${p(r.d1)}</small></td><td class="n">${fmt(r.d7)}</td></tr>`}).join("")||'<tr><td class="empty">ما فيه بيانات</td></tr>';
+
+  $("codes").innerHTML=(d.codes||[]).map(c=>`<tr><td style="direction:ltr;text-align:right;font-weight:700">${esc(c.code)}</td><td class="n">${fmt(c.sales)}</td><td class="n">${fmt(c.confirmed)}</td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما انستخدم أي كود للحين</td></tr>';
 
   $("errs").innerHTML=(d.errors||[]).length?(d.errors).map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="direction:ltr;text-align:left;font-size:13px;overflow-wrap:anywhere">${esc(e.message)}</div><small style="color:var(--mute)">${fmt(e.times)} مرة · ${fmt(e.devices)} جهاز · نسخة ${esc(e.last_ver)}</small></div>`).join(""):'<div class="empty">ما فيه أعطال ✓</div>';
 
