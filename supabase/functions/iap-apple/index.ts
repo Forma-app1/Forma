@@ -11,6 +11,7 @@
 
 const BUNDLE = Deno.env.get("APPLE_BUNDLE_ID") || "com.alageel.forma";
 const PRODUCTS = ["sa.forma.app.founder"];
+const SUBS = ["sa.forma.app.plus.yearly", "sa.forma.app.plus.monthly"];
 const SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -66,8 +67,20 @@ Deno.serve(async (req) => {
   try {
     const tx = await appleTx(id);
     if (!tx) return json({ err: "notfound" });
-    if (tx.bundleId !== BUNDLE || !PRODUCTS.includes(String(tx.productId))) return json({ err: "product" });
+    const pid = String(tx.productId);
+    if (tx.bundleId !== BUNDLE || (!PRODUCTS.includes(pid) && !SUBS.includes(pid))) return json({ err: "product" });
     if (tx.revocationDate) return json({ err: "revoked" });
+    if (SUBS.includes(pid)) {
+      // فورما بلس: نعطي الحساب الخطة لين تاريخ الانتهاء من أبل
+      const exp = Number(tx.expiresDate || 0);
+      if (!exp || exp < Date.now()) return json({ err: "expired" });
+      const r = await fetch(SB + "/rest/v1/rpc/iap_grant_sub", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: "Bearer " + SERVICE },
+        body: JSON.stringify({ p_user: user.id, p_ref: String(tx.originalTransactionId), p_until: new Date(exp).toISOString() }),
+      });
+      return json(await r.json());
+    }
     const r = await fetch(SB + "/rest/v1/rpc/iap_grant", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: "Bearer " + SERVICE },
