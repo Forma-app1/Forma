@@ -1,11 +1,11 @@
 -- داشبورد جواد: المبيعات والحسابات واستخدام تطبيق الآيفون. يرجع JSON وحدة.
--- ما يشتغل إلا لحساب جواد (mrjawad70@gmail.com) بعد ما يسجل دخول بالإيميل.
+-- ما يشتغل إلا لحساب جواد وفواز بعد ما يسجل دخول بالإيميل.
 create or replace function public.admin_dash() returns jsonb
 language plpgsql security definer set search_path = public, auth as $$
 declare me text; t date := (now() at time zone 'Asia/Riyadh')::date; r jsonb;
 begin
   select lower(email) into me from auth.users where id = auth.uid();
-  if me is null or me not in ('mrjawad70@gmail.com') then return jsonb_build_object('err','no'); end if;
+  if me is null or me not in ('mrjawad70@gmail.com', 'iifawaz77@gmail.com', 'iifawaz777@gmail.com') then return jsonb_build_object('err','no'); end if;
   with ev as (
     select install, name, (at at time zone 'Asia/Riyadh')::date d from app_events where platform = 'ios'
   ), first_seen as (
