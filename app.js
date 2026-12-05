@@ -116,7 +116,7 @@ function saveLocal(){if(!PF.saveJSON(STORE,S))toast("ما قدرنا نحفظ. �
 function save(){S._ts=Date.now();saveLocal();if(CL)CL.sync.changed();pingUsage()}
 const day=k=>(S.days[k]=S.days[k]||{food:[],weight:null});
 /* عداد الاستخدام: يرسل مرة باليوم، ويتحدث لو سجّل أكل أو تمرين. النسخة الخاصة ما ترسل */
-const VER="5.0.2";
+const VER="5.0.3";
 function pingUsage(){
   if(!CL||!CL.ping||CFG.store)return;
   try{if(navigator.onLine===false)return;
@@ -308,6 +308,7 @@ function vInstall(){
     <h1>${k==="inapp"?"افتح الرابط في المتصفح":"ثبّت FORMA بأقل من دقيقة"}</h1>
     ${l>0?`<span class="pill ins-free">مجاني للكل لين ${new Date(Date.now()+l).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{day:"numeric",month:"long"})}</span>`:""}
     <div class="sub">يصير تطبيق على شاشتك. يفتح بشاشة كاملة ويشتغل بدون نت.</div>
+    ${isIOS&&k!=="inapp"?`<a class="btn primary wide" href="${IOS_URL}" target="_blank" rel="noopener">حمّل التطبيق من App Store</a><p class="note center">أو ثبّته من المتصفح:</p>`:""}
     <div class="card">${instSteps(k)}</div>
     ${isIOS&&k!=="inapp"?`<p class="note">ثبّته قبل تبدأ. اللي تسجله في المتصفح ما ينتقل للتطبيق.</p>`:""}
     ${mustInstall()?`<p class="note center">بعد ما تثبته، افتحه من شاشتك واكتب كود التفعيل هناك.</p>`:`<button type="button" class="ghost wide" id="instSkip">أكمل في المتصفح</button>`}
@@ -492,6 +493,15 @@ function suggestions(filter){
   const out=[],seen=new Set();for(const c of fit){const kk=c.sub;if(c.sub&&RESTS.includes(c.sub)){if(seen.has(kk))continue;seen.add(kk)}out.push(c);if(out.length===4)break}
   return {R,P,list:out};
 }
+/* تنبيه تطبيق الآيفون: يطلع لكل مستخدمي الموقع، ويتسكر أسبوع */
+const IOS_URL="https://apps.apple.com/sa/app/id6840184385";
+function appCard(){
+  if(Date.now()-instGet("app")<7*864e5)return "";
+  const signed=!!(CL&&CL.acc&&CL.acc());
+  return `<div class="card install app-new stack"><div class="row"><h2>فورما صار تطبيق في App Store</h2><button type="button" class="ins-x" id="appLater" aria-label="لاحقاً">×</button></div>
+    <p class="note">أسرع وأسلس، وفيه مزايا جديدة. ${signed?"ادخل التطبيق بنفس إيميلك، وبياناتك وعضويتك تنتقل معك.":"سجّل دخول هنا بإيميلك أول، وبعدها ادخل التطبيق بنفس الإيميل، وتنتقل بياناتك وعضويتك."}</p>
+    <div class="grid2"><a class="btn primary" href="${IOS_URL}" target="_blank" rel="noopener" id="appGo">حمّل التطبيق</a>${signed?`<button type="button" id="appLater2">لاحقاً</button>`:`<button type="button" id="appAcc">سجّل دخول</button>`}</div></div>`;
+}
 let sugFilter="all";
 function vToday(){
   const T=today(),t=totals(T),g=G(),P=prog(),si=sessIdx(),nx=P.sessions[si],st=streak();
@@ -499,7 +509,7 @@ function vToday(){
   const hr=new Date().getHours(),greet=hr<12?"صباح الخير":hr<18?"هلا":"مساء الخير";
   const rv=weeklyReview();
   let install="";const ik=instKind();
-  if(ik&&Date.now()-instGet("later")>3*864e5){
+  if(ik&&!isIOS&&Date.now()-instGet("later")>3*864e5){
     if(ik==="prompt")install=`<div class="card install row"><div><h2>ثبّت FORMA</h2><div class="sub">يفتح بشاشة كاملة ويشتغل بدون نت</div></div><button class="primary" id="doInstall">ثبّت</button></div>`;
     else install=`<div class="card install"><div class="row"><h2>ثبّت FORMA على شاشتك</h2><button type="button" class="ins-x" id="instLater" aria-label="لاحقاً">×</button></div>${instSteps(ik)}${isIOS&&ik!=="inapp"?`<p class="note">بياناتك هنا ما تنتقل للتطبيق لحالها. خذ «نسخة احتياطية» من ملفك، واسترجعها بعد ما تفتح التطبيق.</p>`:""}</div>`;
   }
@@ -508,6 +518,7 @@ function vToday(){
   const tr=trainedOn(T),pl=clamp(progDone()/progTotal()*100,0,100);
   return `
   <div class="th"><span class="sub">${fnd()?`<b class="fnd-tag">مؤسس${fnd().n?" #"+fnd().n:""}</b> · `:""}${dateAr(T)}${st?` · <b class="hotc">${st} ${st===1?"يوم":st<=10?"أيام":"يوم"} ورا بعض</b>`:""}</span><h1>${greet} ${esc(S.profile.name)}</h1></div>
+  ${appCard()}
   ${install}
   ${trialCard()}
   <div class="card hero2">
@@ -1620,6 +1631,8 @@ $("#view").addEventListener("click",e=>{
     case "openPlan":return openPlan();
     case "instSkip":instSet("skip");return render();
     case "instLater":instSet("later");return render();
+    case "appLater":case "appLater2":instSet("app");return render();
+    case "appAcc":{tab="settings";render();const c=$("#cloudCard");if(c)c.scrollIntoView({block:"start",behavior:"smooth"});return}
     case "instCopy":{const u=location.href.split("#")[0];(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("انتسخ الرابط. الصقه في المتصفح"),()=>toast(u));return}
     case "doInstall":if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.finally(()=>{deferredPrompt=null;render()})}return;
     case "rvApply":{const rv=weeklyReview();if(rv){S.adj+=rv.delta;S.lastReview=today();save();render();toast(`سعراتك الحين ${fmt(G().kcal)}`)}return}
