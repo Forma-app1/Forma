@@ -27,9 +27,11 @@
   - `activate`: تفعيل الكود على جهازين. جهاز ما ظهر 30 يوم يفسح مكانه (تغيير الجوال).
   - `sync_pull` / `sync_push`: نسخة البيانات مربوطة بالكود و`slot` (اسم النسخة).
   - `photo_allow`: حد يومي لتصوير الأكل (8 باليوم).
-- `supabase/functions/food-photo`: يرسل الصورة لـ Claude (`claude-haiku-5-5`) ويرجع الأصناف والسعرات.
-  - السر `ANTHROPIC_API_KEY` في Supabase Secrets. ما ينحط في الكود أبد.
-  - `FORMA_MODEL` و `FORMA_DAILY` اختيارية لتغيير النموذج والحد.
+- `supabase/functions/food-photo`: الصور والنص والمنيو وجدول القيم. يرجع الأصناف والسعرات.
+  - المزودين بالترتيب: OpenRouter (`OPENROUTER_API_KEY`) ثم Gemini (`GEMINI_API_KEY`) ثم Claude (`ANTHROPIC_API_KEY`). إذا خلص رصيد واحد ينتقل للي بعده.
+  - المفاتيح في Supabase Secrets. ما تنحط في الكود أبد.
+  - `FORMA_OR_MODELS` نماذج OpenRouter (الأول أساسي والباقي احتياط، 3 بالكثير).
+  - الحدود: `FORMA_DAILY` (صور باليوم، 8) و `FORMA_MONTHLY` (صور بالشهر، 30) و `FORMA_TEXT_DAILY` (نص باليوم، 150، دالة `acc_text_allow`).
 
 ## النسختين
 

@@ -1,13 +1,17 @@
 // FORMA: تقدير سعرات الأكل من صورة.
-// يستخدم Gemini إذا GEMINI_API_KEY موجود، وإلا Claude بـ ANTHROPIC_API_KEY.
+// الترتيب: OpenRouter (OPENROUTER_API_KEY) ثم Gemini المباشر (GEMINI_API_KEY) ثم Claude (ANTHROPIC_API_KEY).
+// إذا خلص رصيد OpenRouter أو تعطل، ينتقل للي بعده تلقائيا، فما يوقف على المستخدم.
 // المفاتيح تنحط في Secrets حق Supabase، وما تطلع للتطبيق أبد.
-// كل طلب يتأكد من الكود والجهاز، وفيه حد يومي، وللحسابات حد شهري (acc_photo_allow).
+// الصور: حد يومي وشهري (acc_photo_allow). النص: حد يومي (acc_text_allow).
 
 const ORIGINS = ["https://forma-app1.github.io", "http://localhost:8765", "capacitor://localhost", "https://localhost"];
 const MODEL = Deno.env.get("FORMA_MODEL") || "claude-haiku-5-5";
 // أحدث Flash، وإذا ما اشتغل نرجع لـ Flash-Lite
 const GEMINI_MODELS = (Deno.env.get("FORMA_GEMINI_MODEL") || "gemini-flash-latest,gemini-3.5-flash-lite").split(",").map((x) => x.trim()).filter(Boolean);
+// OpenRouter: أول نموذج أساسي، والباقي احتياط يجربها OpenRouter بنفسه
+const OR_MODELS = (Deno.env.get("FORMA_OR_MODELS") || "google/gemini-3.5-flash,google/gemini-3.1-flash-lite").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3);
 const DAILY = Number(Deno.env.get("FORMA_DAILY") || "8");
+const TEXT_DAILY = Number(Deno.env.get("FORMA_TEXT_DAILY") || "150");
 const MONTHLY = Number(Deno.env.get("FORMA_MONTHLY") || "30");
 
 function cors(req: Request) {
@@ -65,6 +69,48 @@ function parse(text: string) {
 }
 const num1 = (v: unknown, max: number) => { const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
 const num = (v: unknown, max: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
+
+async function openrouter(key: string, system: string, prompt: string, image?: string, type = "image/jpeg"): Promise<string | null> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25_000);
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      signal: ctl.signal,
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+        "HTTP-Referer": "https://forma-app1.github.io/Forma/",
+        "X-Title": "FORMA",
+      },
+      body: JSON.stringify({
+        models: OR_MODELS,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: [
+            ...(image ? [{ type: "image_url", image_url: { url: `data:${type};base64,${image}` } }] : []),
+            { type: "text", text: prompt },
+          ] },
+        ],
+        response_format: { type: "json_object" },
+        reasoning: { effort: "low", exclude: true },
+        max_tokens: 4096,
+      }),
+    });
+    // 402 = خلص الرصيد. نسجلها وننتقل للمزود اللي بعده
+    if (!res.ok) { console.error("openrouter", res.status, (await res.text()).slice(0, 400)); return null; }
+    const out = await res.json();
+    const text = out?.choices?.[0]?.message?.content;
+    if (typeof text === "string" && text) return text;
+    console.error("openrouter empty", JSON.stringify(out).slice(0, 400));
+    return null;
+  } catch (e) {
+    console.error("openrouter fail", String(e));
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function gemini(key: string, system: string, prompt: string, image?: string, type = "image/jpeg"): Promise<string | null> {
   for (const model of GEMINI_MODELS) {
@@ -130,9 +176,10 @@ Deno.serve(async (req) => {
     return json({ error: "bad" }, 400);
   }
 
+  const OKEY = Deno.env.get("OPENROUTER_API_KEY");
   const GKEY = Deno.env.get("GEMINI_API_KEY");
   const KEY = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!GKEY && !KEY) return json({ error: "nokey" }, 503);
+  if (!OKEY && !GKEY && !KEY) return json({ error: "nokey" }, 503);
 
   const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   let userId: string | null = null;
@@ -150,10 +197,26 @@ Deno.serve(async (req) => {
     });
     const ok = gate.ok ? await gate.json() : "server";
     if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" ? 429 : ok === "nolic" ? 403 : 500);
+  } else {
+    // حد يومي للنص عشان ما يستهلك أحد الرصيد. إذا الدالة مو موجودة بعد نكمل عادي
+    const gate = await fetch(`${SB}/rest/v1/rpc/acc_text_allow`, {
+      method: "POST",
+      headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_user: userId, p_max: TEXT_DAILY }),
+    });
+    if (gate.ok) {
+      const ok = await gate.json();
+      if (ok !== "ok") return json({ error: ok }, ok === "limit" ? 429 : ok === "nolic" ? 403 : 500);
+    } else console.error("text gate", gate.status);
   }
 
-  const ask = (system: string, prompt: string, img?: string) =>
-    GKEY ? gemini(GKEY, system, prompt, img, type) : claude(KEY!, system, prompt, img, type);
+  // نجرب المزودين بالترتيب لين واحد يرد
+  const ask = async (system: string, prompt: string, img?: string) => {
+    if (OKEY) { const t = await openrouter(OKEY, system, prompt, img, type); if (t) return t; }
+    if (GKEY) { const t = await gemini(GKEY, system, prompt, img, type); if (t) return t; }
+    if (KEY) { const t = await claude(KEY, system, prompt, img, type); if (t) return t; }
+    return null;
+  };
   const clean = (it: any) => ({
     name: String(it.name || "أكل").slice(0, 60),
     grams: num(it.grams, 3000),
