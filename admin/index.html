@@ -132,6 +132,13 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
       <div><h2>يرجعون؟</h2><div class="panel scroll"><table><thead><tr><th>يوم البداية</th><th class="n">ثبّتوا</th><th class="n">ثاني يوم</th><th class="n">بعد أسبوع</th></tr></thead><tbody id="ret"></tbody></table></div></div>
       <div><h2>الأعطال (14 يوم)</h2><div class="panel" id="errs"></div></div>
     </section>
+
+    <section>
+      <h2>المستخدمين <small id="ucount" style="color:var(--mute);font-weight:500"></small></h2>
+      <p class="hint">كل الحسابات المسجلة. الاسم اللي كتبه في الإعداد أو اسمه من أبل، واللي ما كتب اسم يطلع فاضي.</p>
+      <input id="uq" type="search" placeholder="دوّر بالاسم أو الإيميل" style="direction:rtl;text-align:right">
+      <div class="panel scroll"><table class="stack"><thead><tr><th>الاسم</th><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">آخر نشاط</th></tr></thead><tbody id="users"></tbody></table></div>
+    </section>
   </main>
 </div>
 <script>
@@ -192,7 +199,28 @@ async function load(){
   $("hdr").innerHTML='<button class="ghost" id="out">خروج</button>';
   $("out").onclick=()=>{save(null);showLogin()};
   render(d);
+  loadUsers(t);
 }
+
+let users=[];
+async function loadUsers(t){
+  try{
+    const r=await fetch(`${URL_}/rest/v1/rpc/admin_users`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
+    const u=await r.json(); users=Array.isArray(u)?u:[];
+  }catch(e){}
+  drawUsers();
+}
+function drawUsers(){
+  const q=($("uq").value||"").trim().toLowerCase();
+  const rows=users.filter(u=>!q||(u.name||"").toLowerCase().includes(q)||(u.email||"").toLowerCase().includes(q));
+  $("ucount").textContent=users.length?`(${fmt(users.length)})`:"";
+  const PL={founder:["مؤسس","t-apple"],plus:["بلس","t-plus"],admin:["إدارة","t-zid"]};
+  $("users").innerHTML=rows.map(u=>{
+    const p=PL[u.plan];
+    const tag=p?`<span class="tag ${p[1]}">${p[0]}</span>`:'<span class="tag t-none">مجاني</span>';
+    return `<tr><td data-l="الاسم" style="font-weight:700">${u.name?esc(u.name):'<span style="color:var(--mute)">بدون اسم</span>'}</td><td data-l="الإيميل" style="direction:ltr;text-align:right">${esc(u.email)}</td><td data-l="العضوية">${tag}</td><td data-l="التسجيل" class="n">${esc(dt(u.created_at))}</td><td data-l="آخر نشاط" class="n">${esc(dt(u.last_seen))}</td></tr>`}).join("")||`<tr><td class="empty">${users.length?"ما فيه نتيجة":"ما فيه حسابات للحين"}</td></tr>`;
+}
+$("uq").addEventListener("input",drawUsers);
 
 const bars=(rows,max)=>rows.map(([l,v,extra])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><i style="width:${max?Math.max(2,Math.round(v*100/max)):0}%"></i></div><span class="v">${fmt(v)}${extra?` <small>${esc(extra)}</small>`:""}</span></div>`).join("");
 
