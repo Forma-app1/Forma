@@ -3,6 +3,7 @@
 // إذا خلص رصيد OpenRouter أو تعطل، ينتقل للي بعده تلقائيا، فما يوقف على المستخدم.
 // المفاتيح تنحط في Secrets حق Supabase، وما تطلع للتطبيق أبد.
 // الصور: حد يومي وشهري (acc_photo_allow). النص: حد يومي (acc_text_allow).
+// الصورة تقبل hint اختياري (وش الأكل أو كميته) من التطبيق، ونرجع food:false مع reason إذا ما فيها أكل.
 
 const ORIGINS = ["https://forma-app1.github.io", "http://localhost:8765", "capacitor://localhost", "https://localhost"];
 const MODEL = Deno.env.get("FORMA_MODEL") || "claude-haiku-5-5";
@@ -25,13 +26,24 @@ function cors(req: Request) {
 }
 
 const SYSTEM = `You estimate food nutrition from a single photo for a Saudi fitness app.
-Identify each distinct food or drink visible. Estimate the portion in grams from visual cues (plate size, utensils, hands, packaging).
-Know Saudi and Gulf dishes well: kabsa, mandi, madfoon, saleeg, jareesh, mutabbaq, shawarma, broast, falafel, foul, tamees, dates, laban, karak, Arabic coffee, and chain meals (Albaik, Herfy, Kudu, Shawarmer, McDonald's, KFC).
-Use typical restaurant/home cooking fats for Saudi food (rice dishes are cooked with oil or ghee).
-If the image has no food, return {"food": false}.
+
+Step 1, decide if this is food. Answer {"food": false, "reason": "..."} (reason: short Arabic) when the main subject is NOT something a person is about to eat or drink: fire, a stove or oven with no food, people, pets, rooms, cars, screens or screenshots, documents, a menu, an empty plate or cup, packaging with nothing visible to eat, or anything blurry or dark where no food can be seen. Do not invent food to fill the answer. A drink in a cup counts only if the drink itself is visible or clearly implied (e.g. Arabic coffee dallah with finjan).
+
+Step 2, identify each distinct food or drink and estimate the visible portion in grams from cues (plate size, utensils, hands, packaging). Rice dishes are cooked with oil or ghee; use typical Saudi home or restaurant fat levels.
+Saudi and Gulf dishes and how they look:
+- kabsa: orange-brown long-grain rice with whole chicken or lamb pieces on top, raisins, nuts. mandi: paler or yellow rice with smoky roasted meat. madfoon/mathbi: similar with grilled or charred meat. bukhari: dark brown rice with carrots and raisins.
+- jareesh: beige porridge of cracked wheat, often with ghee on top. qursan / mataziz / margoog: thin bread or dough pieces in a red tomato vegetable stew with meat. saleeg: creamy white rice cooked in milk, usually with chicken.
+- areeka: dense brown wheat dough with a well of ghee and honey or dates. haneeni: dark date and bread mash. masoob: mashed bread with banana, cream and honey. luqaimat: small golden fried balls with syrup.
+- mutabbaq: square stuffed folded pastry. shawarma: wrapped sandwich or plate of sliced meat with garlic sauce and fries. broast/Albaik: crispy fried chicken pieces with fries and garlic sauce. falafel/taameya, foul (brown fava beans), tamees (large round bread), samosa, sambosa.
+- dates, Arabic coffee (light yellow-green in a small finjan), karak (milky tea), laban, Saudi milk products.
+- chains: Albaik, Herfy, Kudu, Shawarmer, Mama Noura, Al Romansiah, McDonald's, KFC, Burger King. Use their typical portion sizes.
+
+The user may add a short note (dish name, portion, cooking method). Trust it for what the dish is and how much, unless the photo clearly shows no food. If the note says a size (half plate, two pieces), use it.
+If unsure which dish it is, give your best guess as name and up to 2 likely alternatives in "alts".
+
 Reply with ONLY one JSON object, no prose, in this shape:
-{"food": true, "items": [{"name": "اسم الأكل بالعربي (قصير)", "grams": 250, "kcal": 400, "protein": 25, "carbs": 40, "fat": 15}], "confidence": "high|medium|low", "note": "ملاحظة قصيرة بالعربي عن أكبر مصدر للخطأ، مثل كمية الزيت"}
-Numbers are for the visible portion, rounded. Names in Arabic.`;
+{"food": true, "items": [{"name": "اسم الأكل بالعربي (قصير)", "alts": ["بديل 1", "بديل 2"], "grams": 250, "kcal": 400, "protein": 25, "carbs": 40, "fat": 15}], "confidence": "high|medium|low", "note": "ملاحظة قصيرة بالعربي عن أكبر مصدر للخطأ، مثل كمية الزيت"}
+Numbers are for the visible portion, rounded. Names in Arabic, short and common (e.g. «كبسة دجاج» not «أرز بالدجاج على الطريقة السعودية»).`;
 
 const TEXT_SYSTEM = `You help a Saudi nutrition app understand what the user ate, typed in Arabic (Saudi dialect) or English, often with typos or slang.
 1) Rewrite the request with correct, common spelling of each food and its quantity, keeping the user's language and dialect, e.g. "حبتين تمر وكوب حليب" or "شاورما دجاج عادي وبيبسي". Keep numbers and units. Do not add foods.
@@ -270,14 +282,20 @@ Deno.serve(async (req) => {
     return json({ menu: picks.length > 0, picks, note: String(r.note || "").slice(0, 160) });
   }
 
-  const text = await ask(SYSTEM, "قدّر الأكل اللي في الصورة.", image);
+  // ملاحظة المستخدم (اختيارية): وش الأكل أو كميته. نقصها ونشيل أي سطور عشان ما تلخبط التعليمات
+  const hint = typeof body?.hint === "string" ? body.hint.replace(/[\r\n`]/g, " ").trim().slice(0, 120) : "";
+  const prompt = hint
+    ? `قدّر الأكل اللي في الصورة. المستخدم كتب عنها: «${hint}»`
+    : "قدّر الأكل اللي في الصورة.";
+  const text = await ask(SYSTEM, prompt, image);
   if (text === null) return json({ error: "ai" }, 502);
   const r = parse(text);
   if (!r) { console.error("parse", text.slice(0, 500)); return json({ error: "ai" }, 502); }
-  if (r.food === false) return json({ food: false, items: [] });
+  if (r.food === false) return json({ food: false, items: [], reason: String(r.reason || "").slice(0, 120) });
 
   const items = (Array.isArray(r.items) ? r.items : []).slice(0, 12).map((it: any) => ({
     name: String(it.name || "أكل").slice(0, 60),
+    alts: (Array.isArray(it.alts) ? it.alts : []).slice(0, 2).map((x: any) => String(x).slice(0, 60)).filter(Boolean),
     grams: num(it.grams, 3000),
     kcal: num(it.kcal, 5000),
     protein: num(it.protein, 400),
