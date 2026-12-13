@@ -66,6 +66,14 @@ button{background:var(--mint);color:#0b1210;border:0;font-weight:700;padding:0 1
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);width:auto;min-height:40px;font-size:14px}
 .msg{color:var(--mute);font-size:14px;min-height:22px}.msg.err{color:var(--red)}
 .empty{color:var(--mute);font-size:14px;padding:8px}
+.ceo{margin-bottom:4px}
+.crow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow .rk{width:28px;height:28px;border-radius:50%;background:#1b262a;color:var(--mint);display:grid;place-items:center;font-weight:700;font-size:14px}
+.crow .nm{font-weight:600;font-size:15px}.crow .nm small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.crow .vl{text-align:end}.crow .vl b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.dl{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.dl.up{color:var(--mint)}.dl.dn{color:var(--red)}.dl.eq{color:var(--mute)}
+.focus{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,122,61,.12);color:var(--ink);font-size:14px}.focus b{color:var(--org)}
 .goal{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}.goal b{color:var(--gold)}
 .alert{display:flex;align-items:center;justify-content:space-between;gap:12px}
 button.nbtn{width:auto;min-height:44px;flex:none}
@@ -90,7 +98,16 @@ button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--d
   <main id="dash" hidden>
     <h1 id="title">…</h1>
     <p class="sub" id="stamp"></p>
-    <div class="kpis" id="kpis"></div>
+
+    <section class="panel ceo" id="ceo" hidden>
+      <h2>أرقامك الخمسة</h2>
+      <p class="hint">آخر 7 أيام مقارنة بالأسبوع اللي قبله. شيّك عليها كل أحد.</p>
+      <div id="ceorows"></div>
+      <p class="focus" id="ceofocus"></p>
+      <p class="hint" id="ceoguard" style="margin:8px 0 0"></p>
+    </section>
+
+    <div class="kpis" id="kpis" style="margin-top:16px"></div>
 
     <section>
       <div class="panel alert"><div><b>تنبيه الشراء</b><p class="hint" id="nmsg" style="margin:2px 0 0">يوصلك إشعار على جوالك أول ما أحد يشتري.</p></div><button id="nbtn" class="nbtn">فعّل</button></div>
@@ -234,9 +251,55 @@ async function load(){
   $("hdr").innerHTML='<button class="ghost" id="out">خروج</button>';
   $("out").onclick=()=>{save(null);showLogin()};
   render(d);
+  loadCeo(t);
   loadBiz(t);
   loadUsers(t);
   pushState();
+}
+
+/* ===== أرقامك الخمسة (admin_ceo) ===== */
+let lastCeo=null, lastBiz=null;
+async function loadCeo(t){
+  try{
+    const r=await fetch(`${URL_}/rest/v1/rpc/admin_ceo`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
+    const c=await r.json(); if(c&&!c.err&&!c.code){lastCeo=c;drawCeo()}
+  }catch(e){}
+}
+const rate=(a,n)=>n?a*100/n:null;
+function delta(now,prev,unit,goodUp=true){
+  if(now==null||prev==null) return '<span class="dl eq">ما فيه مقارنة</span>';
+  const d=now-prev, r=Math.round(d*10)/10;
+  if(Math.abs(d)<0.05) return '<span class="dl eq">= نفس الأسبوع الماضي</span>';
+  const good=(d>0)===goodUp;
+  const txt=unit==="pt"?`${Math.abs(Math.round(d))} نقطة`:unit==="sar"?`${sar(Math.abs(d))} ريال`:`${fmt(Math.abs(Math.round(d)))}`;
+  return `<span class="dl ${good?"up":"dn"}">${d>0?"▲":"▼"} ${txt}</span>`;
+}
+function drawCeo(){
+  const c=lastCeo; if(!c) return;
+  const act=rate(c.ate,c.inst), actP=rate(c.ate_p,c.inst_p);
+  const buy=rate(c.buy,c.inst), buyP=rate(c.buy_p,c.inst_p);
+  const ret=rate(c.ret,c.ret_n), retP=rate(c.ret_p,c.ret_pn);
+  const p=v=>v==null?"—":Math.round(v)+"%";
+  const b=lastBiz||{}, ended=(b.trials_converted||0)+(b.trials_lost||0);
+  const R=[
+    ["التثبيت الجديد","يرتفع بالتسويق والمسوّقين وصفحة المتجر",fmt(c.inst),delta(c.inst,c.inst_p,"n")],
+    ["سجّلوا أول وجبة",`${fmt(c.ate)} من ${fmt(c.inst)} · الهدف 40٪`,p(act),delta(act,actP,"pt")],
+    ["نسبة الشراء",`${fmt(c.buy)} من ${fmt(c.inst)} · الهدف 15٪`,p(buy),delta(buy,buyP,"pt")],
+    ["الدخل الشهري المتكرر",ended?`ريال · تحويل التجربة ${pct(b.trials_converted,ended)}`:"ريال · تحويل التجربة يطلع بعد أول تجارب",sar(c.mrr),delta(+c.mrr,+c.mrr_p,"sar")],
+    ["رجعوا بعد أسبوع",`${fmt(c.ret)} من ${fmt(c.ret_n)} ثبتوا قبل 8 إلى 14 يوم`,p(ret),delta(ret,retP,"pt")],
+  ];
+  $("ceorows").innerHTML=R.map(([n,h,v,dl],i)=>`<div class="crow"><span class="rk">${i+1}</span><div class="nm">${esc(n)}<small>${esc(h)}</small></div><div class="vl"><b class="num">${esc(v)}</b>${dl}</div></div>`).join("");
+  // وش تركز عليه: أول رقم تحت هدفه، وإلا أكبر نزول
+  let f=null;
+  if(c.inst>=5&&act!=null&&act<40) f=["سجّلوا أول وجبة",`${Math.round(act)}٪ بس سجلوا أكل. سهّل أول وجبة وخلها أسرع.`];
+  else if(c.inst>=5&&buy!=null&&buy<15) f=["نسبة الشراء",`${Math.round(buy)}٪ بس اشتروا. راجع متى تطلع صفحة الاشتراك وكيف تبان.`];
+  else if(ret!=null&&retP!=null&&ret<retP) f=["الرجوع بعد أسبوع","نزل عن الأسبوع الماضي. شيّك التنبيهات والنصايح اليومية."];
+  else if(c.inst<c.inst_p) f=["التثبيت الجديد","أقل من الأسبوع الماضي. ركّز على التسويق."];
+  $("ceofocus").innerHTML=f?`ركّز هالأسبوع على <b>${esc(f[0])}</b>: ${esc(f[1])}`:"كل الأرقام على هدفها أو طالعة. كمّل.";
+  const g=[`الإلغاء والاسترجاع هالأسبوع ${fmt(c.bad)} (الماضي ${fmt(c.bad_p)}).`];
+  if(lastBiz&&b.active_30d){const ai=(b.ai||{}).cost||0; g.push(`كل مستخدم نشط يكلفك ${sar2(ai/b.active_30d)} ريال ذكاء، ويجيب ${sar2(b.gross_30d*NET/b.active_30d)} ريال صافي (آخر 30 يوم).`)}
+  $("ceoguard").textContent=g.join(" ");
+  $("ceo").hidden=false;
 }
 
 /* ===== الفلوس والاشتراكات (admin_biz) ===== */
@@ -305,6 +368,7 @@ function renderBiz(b){
   $("byver").innerHTML=vs.map(x=>`<tr><td>نسخة ${esc(x.v)}</td><td class="n">${fmt(x.installs)}</td><td class="n">${fmt(x.saw)} <small>${pct(x.saw,x.installs)}</small></td><td class="n">${fmt(x.trial)} <small>${pct(x.trial,x.installs)}</small></td><td class="n">${fmt(x.bought)} <small>${pct(x.bought,x.installs)}</small></td></tr>`).join("")||'<tr><td class="empty" colspan="5">ما فيه بيانات</td></tr>';
 
   revData=b.rev_days||[]; drawRev();
+  lastBiz=b; drawCeo();
 }
 const rs=$("rev");
 function drawRev(){
