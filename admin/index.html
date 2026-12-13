@@ -74,6 +74,11 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 .crow .vl{text-align:end}.crow .vl b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
 .dl{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.dl.up{color:var(--mint)}.dl.dn{color:var(--red)}.dl.eq{color:var(--mute)}
 .focus{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,122,61,.12);color:var(--ink);font-size:14px}.focus b{color:var(--org)}
+.ftabs{display:flex;gap:8px;margin-bottom:10px}.ftabs .on{color:var(--ink);border-color:var(--mint)}
+.frow{padding:12px 0;border-bottom:1px solid var(--line)}.frow:last-child{border-bottom:0}
+.frow b{font-size:15px}.frow .it{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.6}
+.frow .warn{color:var(--org);font-size:12px}.frow .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.frow .acts button{width:auto;min-height:38px;font-size:14px;padding:0 14px}
 .goal{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}.goal b{color:var(--gold)}
 .alert{display:flex;align-items:center;justify-content:space-between;gap:12px}
 button.nbtn{width:auto;min-height:44px;flex:none}
@@ -186,6 +191,13 @@ button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--d
     </section>
 
     <section>
+      <h2>أكلات الذكاء <small id="fcount" style="color:var(--mute);font-weight:500"></small></h2>
+      <p class="hint">الأكلات اللي انبحثت بالذكاء. المعتمدة تنعطى للكل بدون ما نكلم الذكاء. تعتمد لحالها إذا جت إجابتين متقاربتين وقيمها منطقية، أو تعتمدها أنت.</p>
+      <div class="ftabs" id="ftabs"><button class="ghost on" data-s="pending">تنتظر</button><button class="ghost" data-s="verified">معتمدة</button><button class="ghost" data-s="rejected">مرفوضة</button></div>
+      <div class="panel" id="foods"><div class="empty">نحمّل...</div></div>
+    </section>
+
+    <section>
       <h2>المستخدمين <small id="ucount" style="color:var(--mute);font-weight:500"></small></h2>
       <p class="hint">كل الحسابات المسجلة. الاسم اللي كتبه في الإعداد أو اسمه من أبل، واللي ما كتب اسم يطلع فاضي.</p>
       <input id="uq" type="search" placeholder="دوّر بالاسم أو الإيميل" style="direction:rtl;text-align:right">
@@ -256,9 +268,43 @@ async function load(){
   render(d);
   loadCeo(t);
   loadBiz(t);
+  loadFoods(t);
   loadUsers(t);
   pushState();
 }
+
+/* ===== أكلات الذكاء (ذاكرة البحث المشتركة) ===== */
+let fstat="pending";
+const itLine=it=>`${esc(it.name)} · ${fmt(Math.round(it.grams))} جم · ${fmt(Math.round(it.kcal))} سعرة · ب ${fmt(Math.round(it.protein))} · ك ${fmt(Math.round(it.carbs))} · د ${fmt(Math.round(it.fat))}`;
+const saneIt=it=>it.kcal>0&&it.grams>=1&&it.kcal/it.grams<=9.5&&Math.abs(it.kcal-(4*it.protein+4*it.carbs+9*it.fat))<=Math.max(30,.2*it.kcal);
+async function loadFoods(t){
+  t=t||await token(); if(!t) return;
+  let d; try{
+    const r=await fetch(`${URL_}/rest/v1/rpc/admin_food_cache`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({p_status:fstat})});
+    d=await r.json();
+  }catch(e){return}
+  if(!d||d.err||d.code){$("foods").innerHTML='<div class="empty">ذاكرة الأكلات ما تفعّلت للحين.</div>';return}
+  const c=d.counts||{};
+  $("fcount").textContent=`· تنتظر ${fmt(c.pending||0)} · معتمدة ${fmt(c.verified||0)} · وفّرت ${fmt(d.saved||0)} طلب ذكاء`;
+  const rows=d.rows||[];
+  $("foods").innerHTML=rows.length?rows.map(r=>{
+    const items=(r.result&&r.result.items)||[], alt=(r.alt&&r.alt.items)||null;
+    const bad=items.some(it=>!saneIt(it));
+    const acts=fstat==="pending"?`<button data-q="${esc(r.q)}" data-s="verified">اعتمد</button>${alt?`<button class="ghost" data-q="${esc(r.q)}" data-s="verified" data-alt="1">اعتمد الإجابة الثانية</button>`:""}<button class="ghost" data-q="${esc(r.q)}" data-s="rejected">ارفض</button>`
+      :`<button class="ghost" data-q="${esc(r.q)}" data-s="${fstat==="verified"?"rejected":"pending"}">${fstat==="verified"?"ارفض":"رجّعها للمراجعة"}</button>`;
+    return `<div class="frow"><b>«${esc(r.q)}»</b> <small style="color:var(--mute)">انطلبت ${fmt(r.n)} مرة${r.hits?` · انعطت من الذاكرة ${fmt(r.hits)}`:""}${r.verified_by?` · ${fstat==="rejected"?"رفضها":"اعتمدها"} ${r.verified_by==="auto"?"النظام":esc(r.verified_by.split("@")[0])}`:""}</small>
+      <div class="it">${items.map(itLine).join("<br>")}</div>
+      ${alt&&fstat==="pending"?`<div class="it">الإجابة الثانية: ${alt.map(itLine).join("<br>")}</div>`:""}
+      ${bad?'<div class="warn">⚠ السعرات ما تطابق البروتين والكارب والدهون</div>':""}
+      <div class="acts">${acts}</div></div>`;
+  }).join(""):'<div class="empty">ما فيه شي هنا.</div>';
+}
+$("ftabs").onclick=e=>{const b=e.target.closest("button[data-s]"); if(!b) return;
+  fstat=b.dataset.s; [...$("ftabs").children].forEach(x=>x.classList.toggle("on",x===b)); loadFoods();};
+$("foods").onclick=async e=>{const b=e.target.closest("button[data-q]"); if(!b||b.disabled) return; b.disabled=true;
+  const t=await token(); if(!t) return showLogin();
+  await fetch(`${URL_}/rest/v1/rpc/admin_food_cache_set`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({p_q:b.dataset.q,p_status:b.dataset.s,p_use_alt:!!b.dataset.alt})}).catch(()=>{});
+  loadFoods(t);};
 
 /* ===== أرقامك الخمسة (admin_ceo) ===== */
 let lastCeo=null, lastBiz=null;

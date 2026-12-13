@@ -167,6 +167,33 @@ async function claude(key: string, system: string, prompt: string, image?: strin
   return (out.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n");
 }
 
+// ===== ذاكرة الأكلات المشتركة (البحث النصي) =====
+// كل بحث نصي بالذكاء ينحفظ بمفتاح موحّد. ما ينعطى لأحد إلا بعد ما يتأكد:
+// 1) فحص تلقائي: السعرات تطابق البروتين والكارب والدهون (4 و4 و9) والقيم منطقية
+// 2) وإجابتين مستقلتين من الذكاء لنفس البحث متقاربة، أو جواد يعتمدها من اللوحة
+// بعدها أي مستخدم يبحث نفس الشي ياخذها من الذاكرة بدون ما نكلم الذكاء.
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export function cacheKey(s: string): string {
+  return s.toLowerCase().normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+    .replace(/[^\p{L}\p{N}\s.]/gu, " ")
+    .replace(/\s+/g, " ").trim();
+}
+type CItem = { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number };
+export function saneItems(items: CItem[]): boolean {
+  return items.length > 0 && items.every((it) =>
+    it.kcal > 0 && it.grams >= 1 && it.grams <= 3000 && it.kcal / it.grams <= 9.5 &&
+    Math.abs(it.kcal - (4 * it.protein + 4 * it.carbs + 9 * it.fat)) <= Math.max(30, 0.2 * it.kcal));
+}
+const totals = (items: CItem[]) => items.reduce((a, it) => ({ k: a.k + it.kcal, p: a.p + it.protein }), { k: 0, p: 0 });
+export function agreeItems(a: CItem[], b: CItem[]): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  const x = totals(a), y = totals(b);
+  return Math.abs(x.k - y.k) <= 0.15 * Math.max(x.k, y.k) && Math.abs(x.p - y.p) <= Math.max(5, 0.25 * Math.max(x.p, y.p));
+}
+
 Deno.serve(async (req) => {
   const h = cors(req);
   const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "Content-Type": "application/json" } });
@@ -201,6 +228,22 @@ Deno.serve(async (req) => {
     userId = (await u.json()).id;
   }
   // النص رخيص: يكفي إن الحساب مسجّل. الصور والمنيو لها حد يومي وشهري
+  // البحث النصي: إذا الأكلة معتمدة في الذاكرة نرجعها بدون ذكاء وبدون ما تنحسب من حده اليومي
+  const ck = mode === "text" ? cacheKey(String(body.text)) : "";
+  const useCache = ck.length >= 2 && ck.length <= 60;
+  const svc = { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" };
+  let cached: { status: string; result: any } | null = null;
+  if (useCache) {
+    try {
+      const r = await fetch(`${SB}/rest/v1/food_cache?q=eq.${encodeURIComponent(ck)}&select=status,result`, { headers: svc });
+      if (r.ok) cached = (await r.json())[0] || null;
+    } catch { /* الذاكرة اختيارية */ }
+    if (cached?.status === "verified" && cached.result) {
+      fetch(`${SB}/rest/v1/rpc/food_cache_hit`, { method: "POST", headers: svc, body: JSON.stringify({ p_q: ck }) }).catch(() => {});
+      return json({ ...cached.result, food: (cached.result.items || []).length > 0, cached: true });
+    }
+  }
+
   if (mode !== "text" && mode !== "micros") {
     const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
       method: "POST",
@@ -243,7 +286,16 @@ Deno.serve(async (req) => {
     const r = t === null ? null : parse(t);
     if (!r) return json({ error: "ai" }, 502);
     const items = (Array.isArray(r.items) ? r.items : []).slice(0, 12).map(clean).filter((it: any) => it.kcal > 0);
-    return json({ fixed: String(r.fixed || "").slice(0, 300), food: items.length > 0, items });
+    const fixed = String(r.fixed || "").slice(0, 300);
+    if (useCache && items.length > 0) {
+      const sane = saneItems(items);
+      const agree = !!cached && cached.status === "pending" && sane && agreeItems(cached.result?.items || [], items);
+      await fetch(`${SB}/rest/v1/rpc/food_cache_put`, {
+        method: "POST", headers: svc,
+        body: JSON.stringify({ p_q: ck, p_result: { fixed, items }, p_sane: sane, p_agree: agree }),
+      }).catch(() => {});
+    }
+    return json({ fixed, food: items.length > 0, items });
   }
 
   if (mode === "micros") {
