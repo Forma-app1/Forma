@@ -66,6 +66,9 @@ button{background:var(--mint);color:#0b1210;border:0;font-weight:700;padding:0 1
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);width:auto;min-height:40px;font-size:14px}
 .msg{color:var(--mute);font-size:14px;min-height:22px}.msg.err{color:var(--red)}
 .empty{color:var(--mute);font-size:14px;padding:8px}
+.alert{display:flex;align-items:center;justify-content:space-between;gap:12px}
+button.nbtn{width:auto;min-height:44px;flex:none}
+button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--deep)}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:start}.stack td:empty{display:none}.stack td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mute)}}
 @media(prefers-reduced-motion:no-preference){.k{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -87,6 +90,10 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
     <h1 id="title">…</h1>
     <p class="sub" id="stamp"></p>
     <div class="kpis" id="kpis"></div>
+
+    <section>
+      <div class="panel alert"><div><b>تنبيه الشراء</b><p class="hint" id="nmsg" style="margin:2px 0 0">يوصلك إشعار على جوالك أول ما أحد يشتري.</p></div><button id="nbtn" class="nbtn">فعّل</button></div>
+    </section>
 
     <section>
       <h2>آخر 30 يوم</h2>
@@ -200,7 +207,45 @@ async function load(){
   $("out").onclick=()=>{save(null);showLogin()};
   render(d);
   loadUsers(t);
+  pushState();
 }
+
+/* ===== تنبيه الشراء (Web Push) ===== */
+const FN=`${URL_}/functions/v1/sale-alert`;
+const b64=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const callFn=body=>fetch(FN,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
+function nset(msg,btn,on){$("nmsg").textContent=msg;const b=$("nbtn");b.hidden=!btn;if(btn)b.textContent=btn;b.classList.toggle("on",!!on)}
+async function swReg(){return navigator.serviceWorker.register("sw.js",{scope:"./"})}
+async function pushState(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)){
+    return nset(isIOS&&!standalone()?"ثبّت اللوحة أول: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحها من الأيقونة.":"هالمتصفح ما يدعم الإشعارات.",null);
+  }
+  if(Notification.permission==="denied") return nset("الإشعارات مقفلة. فعّلها من إعدادات الجوال للوحة فورما.",null);
+  try{const r=await swReg();const s=await r.pushManager.getSubscription();
+    if(s&&Notification.permission==="granted") return nset("شغال ✓ يوصلك إشعار مع كل شراء.","جرّب",true);
+  }catch(e){}
+  nset("يوصلك إشعار على جوالك أول ما أحد يشتري.","فعّل");
+}
+$("nbtn").onclick=async()=>{
+  const b=$("nbtn"); if(b.disabled) return; b.disabled=true;
+  try{
+    // الطلب أول شي، قبل أي انتظار، عشان الآيفون يعتبره من ضغطة الزر
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){nset("ما سمحت بالإشعارات. تقدر تفعلها من إعدادات الجوال.",null);return}
+    const t=await token(); if(!t) return showLogin();
+    const r=await swReg(); await navigator.serviceWorker.ready;
+    let s=await r.pushManager.getSubscription();
+    if(!s){const {pub}=await callFn({pub:1}); s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(pub)})}
+    const j=s.toJSON();
+    const sv=await fetch(`${URL_}/rest/v1/rpc/admin_push_save`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})}).then(r=>r.json());
+    if(sv.err){nset(sv.err==="no"?"هذا الحساب ما عنده صلاحية.":"ما قدرنا نحفظ الاشتراك. جرّب مرة ثانية.","فعّل");return}
+    const ts=await callFn({test:j.endpoint});
+    nset(ts.ok?"شغال ✓ وصلك إشعار تجربة الحين.":ts.err==="wait"?"شغال ✓ (التجربة مرة كل دقيقة).":"انحفظ، بس إشعار التجربة ما وصل.","جرّب",true);
+  }catch(e){nset("صار خطأ: "+(e.message||e),"فعّل")}
+  finally{b.disabled=false}
+};
 
 let users=[];
 async function loadUsers(t){

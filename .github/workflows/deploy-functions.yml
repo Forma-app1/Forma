@@ -1,8 +1,13 @@
-# نشر دوال Supabase يدويا من GitHub (يشغله جواد من تبويب Actions)
+# نشر دوال Supabase
+# - تلقائي: أي دمج في main يغير مجلد دالة، تنتشر هالدالة بنفسها.
+# - يدوي: من تبويب Actions ← Run workflow (لو بغيت تعيد نشر دالة).
 # يحتاج سر في المستودع باسم SUPABASE_ACCESS_TOKEN
 name: Deploy Supabase function
 
 on:
+  push:
+    branches: [main]
+    paths: ["supabase/functions/**"]
   workflow_dispatch:
     inputs:
       function:
@@ -10,14 +15,43 @@ on:
         required: true
         default: food-photo
         type: choice
-        options: [food-photo, iap-apple, push-tick]
+        options: [food-photo, iap-apple, push-tick, sale-alert]
+
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Which functions
+        id: pick
+        env:
+          MANUAL: ${{ inputs.function }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$MANUAL" ]; then list="$MANUAL"
+          elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE" 2>/dev/null || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            list=$(ls supabase/functions)
+          else
+            list=$(git diff --name-only "$BEFORE" HEAD -- supabase/functions | cut -d/ -f3 | sort -u)
+          fi
+          echo "list=$(echo $list)" >> "$GITHUB_OUTPUT"
+          echo "Deploying: $list"
       - name: Deploy
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: npx -y supabase@latest functions deploy "${{ inputs.function }}" --project-ref ywqguielxzzpqubgneoa --use-api --yes
+          LIST: ${{ steps.pick.outputs.list }}
+        run: |
+          for f in $LIST; do
+            [ -d "supabase/functions/$f" ] || continue
+            # الدوال اللي يناديها pg_cron أو التريقر تنشر بدون JWT
+            extra=""
+            case "$f" in push-tick|sale-alert) extra="--no-verify-jwt" ;; esac
+            echo "== $f $extra"
+            npx -y supabase@latest functions deploy "$f" --project-ref ywqguielxzzpqubgneoa --use-api --yes $extra
+          done
