@@ -6,7 +6,7 @@
 // الأمان: ما نعتمد على محتوى الإشعار. ناخذ منه رقم العملية بس، ونسأل أبل مباشرة (syncCustomer)
 // ونكتب اللي تقوله. فلو أحد زوّر إشعار، أقصى شي يصير مزامنة لبيانات صحيحة من أبل.
 //
-// طلبات إدارية (ترجع نتيجة بس، ما تكتب إلا بيانات أبل):
+// طلبات إدارية (لجواد وفواز بتوكن حسابهم، ترجع نتيجة بس، ما تكتب إلا بيانات أبل):
 //   {"backfill": true}  يزامن مشتريات أبل القديمة اللي ما عندها منتج أو سعر
 //   {"ping": "Production" | "Sandbox"}  يطلب من أبل إشعار تجربة
 import { apple, jwsBody, syncCustomer } from "../_shared/apple.ts";
@@ -14,10 +14,20 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (b: unknown, s = 200) => Response.json(b, { status: s });
+const ADMINS = ["mrjawad70@gmail.com", "iifawaz77@gmail.com", "iifawaz777@gmail.com"];
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ err: "method" }, 405);
   const body = await req.json().catch(() => ({}));
+
+  // الطلبات الإدارية لجواد وفواز بس (توكن حسابهم من اللوحة)
+  if (body && (body.backfill === true || body.ping)) {
+    const u = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", {
+      headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: req.headers.get("authorization") || "" },
+    });
+    const email = u.ok ? String((await u.json()).email || "").toLowerCase() : "";
+    if (!ADMINS.includes(email)) return json({ err: "no" }, 403);
+  }
 
   if (body && body.backfill === true) {
     const { data } = await db.from("licenses").select("hash").eq("source", "apple").is("product", null).limit(60);
