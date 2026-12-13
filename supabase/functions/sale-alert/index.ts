@@ -23,6 +23,14 @@ const LABEL: Record<string, string> = {
   renew: "تجديد بلس",
   manual: "عضوية مؤسس يدوية",
   basic: "تفعيل كود",
+  trial: "بدأ تجربة بلس المجانية",
+  convert: "التجربة تحولت لاشتراك مدفوع",
+  cancel: "قفل التجديد التلقائي لبلس",
+  refund: "أبل رجّعت المبلغ",
+};
+const TITLE: Record<string, string> = {
+  founder: "شراء جديد 🎉", plus: "شراء جديد 🎉", manual: "شراء جديد 🎉", convert: "اشتراك جديد 🎉",
+  renew: "تجديد اشتراك 🔁", trial: "تجربة جديدة", basic: "تفعيل جديد", cancel: "إلغاء تجديد", refund: "استرجاع مبلغ",
 };
 const from = (src: string | null) => (src === "apple" ? "من أبل" : src === "zid" ? "من زد" : src ? "من " + src : "");
 
@@ -68,14 +76,14 @@ Deno.serve(async (req) => {
   const r = new Date(Date.now() + 3 * 3600e3);
   const dayStart = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate()) - 3 * 3600e3).toISOString();
   const { count } = await db.from("sale_alerts").select("id", { count: "exact", head: true })
-    .gte("created_at", dayStart).in("kind", ["founder", "plus", "renew", "manual"]);
+    .gte("created_at", dayStart).in("kind", ["founder", "plus", "renew", "manual", "convert"]);
   const today = count ? ` · رقم ${count} اليوم` : "";
 
   const msgs = rows.length > 3
-    ? [{ title: `${rows.length} مشتريات جديدة 🎉`, body: rows.map((x: any) => LABEL[x.kind] || x.kind).join("، ") + today, tag: "forma-sale-many" }]
+    ? [{ title: `${rows.length} تحديثات جديدة`, body: rows.map((x: any) => LABEL[x.kind] || x.kind).join("، "), tag: "forma-sale-many" }]
     : rows.map((x: any) => ({
-        title: x.kind === "renew" ? "تجديد اشتراك 🔁" : x.kind === "basic" ? "تفعيل جديد" : "شراء جديد 🎉",
-        body: [LABEL[x.kind] || x.kind, from(x.source)].filter(Boolean).join(" ") + today,
+        title: TITLE[x.kind] || "لوحة فورما",
+        body: [LABEL[x.kind] || x.kind, from(x.source)].filter(Boolean).join(" ") + (["cancel", "refund", "trial"].includes(x.kind) ? "" : today),
         tag: "forma-sale-" + x.id,
       }));
 
