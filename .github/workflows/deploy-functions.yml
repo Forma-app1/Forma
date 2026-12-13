@@ -15,7 +15,7 @@ on:
         required: true
         default: food-photo
         type: choice
-        options: [food-photo, iap-apple, push-tick, sale-alert]
+        options: [food-photo, iap-apple, push-tick, sale-alert, apple-notify]
 
 concurrency:
   group: deploy-functions
@@ -40,6 +40,11 @@ jobs:
           else
             list=$(git diff --name-only "$BEFORE" HEAD -- supabase/functions | cut -d/ -f3 | sort -u)
           fi
+          # تغيير في _shared ينشر كل دالة تستخدمه
+          if echo "$list" | grep -qx "_shared"; then
+            list="$list $(grep -l '_shared/' supabase/functions/*/index.ts | cut -d/ -f3)"
+          fi
+          list=$(for f in $list; do case "$f" in _*) ;; *) echo "$f" ;; esac; done | sort -u)
           echo "list=$(echo $list)" >> "$GITHUB_OUTPUT"
           echo "Deploying: $list"
       - name: Deploy
@@ -49,9 +54,9 @@ jobs:
         run: |
           for f in $LIST; do
             [ -d "supabase/functions/$f" ] || continue
-            # الدوال اللي يناديها pg_cron أو التريقر تنشر بدون JWT
+            # الدوال اللي يناديها pg_cron أو التريقر أو أبل تنشر بدون JWT
             extra=""
-            case "$f" in push-tick|sale-alert) extra="--no-verify-jwt" ;; esac
+            case "$f" in push-tick|sale-alert|apple-notify) extra="--no-verify-jwt" ;; esac
             echo "== $f $extra"
             npx -y supabase@latest functions deploy "$f" --project-ref ywqguielxzzpqubgneoa --use-api --yes $extra
           done

@@ -66,6 +66,7 @@ button{background:var(--mint);color:#0b1210;border:0;font-weight:700;padding:0 1
 button.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);width:auto;min-height:40px;font-size:14px}
 .msg{color:var(--mute);font-size:14px;min-height:22px}.msg.err{color:var(--red)}
 .empty{color:var(--mute);font-size:14px;padding:8px}
+.goal{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}.goal b{color:var(--gold)}
 .alert{display:flex;align-items:center;justify-content:space-between;gap:12px}
 button.nbtn{width:auto;min-height:44px;flex:none}
 button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--deep)}
@@ -96,6 +97,33 @@ button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--d
     </section>
 
     <section>
+      <h2>الفلوس</h2>
+      <p class="hint">من أبل مباشرة، بدون مشتريات التجربة (Sandbox). الصافي تقريبي بعد ضريبة 15٪ وعمولة أبل 15٪.</p>
+      <div class="kpis" id="money"><div class="empty">نحمّل...</div></div>
+      <div class="panel" style="margin-top:10px"><div class="goal"><span>الهدف 100,000 ريال مبيعات</span><b id="goalv" class="num"></b></div><div class="meter"><i id="goalbar" style="width:0"></i></div></div>
+      <p class="hint" id="applestat" style="margin-top:8px"></p>
+    </section>
+
+    <section>
+      <h2>المبيعات آخر 30 يوم</h2>
+      <p class="hint">ريال بالشامل، كل عمود يوم، والأقدم يمين.</p>
+      <div class="panel"><div class="fig sm"><svg id="rev"></svg></div></div>
+    </section>
+
+    <section class="two">
+      <div><h2>حسب المنتج</h2>
+        <div class="panel scroll"><table><thead><tr><th>المنتج</th><th class="n">دفعات</th><th class="n">ريال</th></tr></thead><tbody id="prods"></tbody></table></div></div>
+      <div><h2>الاشتراكات والتجارب</h2><p class="hint">بلس: التجربة 7 أيام، بعدها يبدأ الدفع.</p>
+        <div class="panel bars" id="subs"></div></div>
+    </section>
+
+    <section>
+      <h2>الشراء حسب النسخة</h2>
+      <p class="hint">من ثبّت آخر 60 يوم، حسب أول نسخة نزّلها.</p>
+      <div class="panel scroll"><table><thead><tr><th>النسخة</th><th class="n">ثبّتوا</th><th class="n">شافوا الاشتراك</th><th class="n">بدأوا تجربة</th><th class="n">اشتروا</th></tr></thead><tbody id="byver"></tbody></table></div>
+    </section>
+
+    <section>
       <h2>آخر 30 يوم</h2>
       <p class="hint">كل عمود يوم، والأقدم يمين. النقطة البرتقالية شراء.</p>
       <div class="panel"><div class="fig"><svg id="chart"></svg></div>
@@ -105,7 +133,7 @@ button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--d
 
     <section>
       <h2>رحلة المستخدم</h2>
-      <p class="hint">من اللي ثبتوا التطبيق آخر 30 يوم، كم واحد وصل لكل خطوة.</p>
+      <p class="hint">من اللي ثبتوا التطبيق آخر 30 يوم، كم واحد وصل لكل خطوة. خطوات الرحلة الجديدة تبدأ من نسخة 1.2.</p>
       <div class="panel bars" id="funnel"></div>
     </section>
 
@@ -151,7 +179,7 @@ button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--d
 <script>
 {
 const URL_="https://ywqguielxzzpqubgneoa.supabase.co", KEY="sb_publishable_aq-qeqG_fzGVm88wx1XA5w_tX6-Ddcn", SK="forma_admin_sess";
-const PRICE=34.99; // سعر عضوية المؤسس في أبل (ريال)
+const NET=0.85/1.15; // الصافي: بدون ضريبة 15٪ وعمولة أبل 15٪
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n||0).toLocaleString("en-US");
@@ -206,8 +234,92 @@ async function load(){
   $("hdr").innerHTML='<button class="ghost" id="out">خروج</button>';
   $("out").onclick=()=>{save(null);showLogin()};
   render(d);
+  loadBiz(t);
   loadUsers(t);
   pushState();
+}
+
+/* ===== الفلوس والاشتراكات (admin_biz) ===== */
+const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي"};
+const sar=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const sar2=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+let revData=[];
+async function loadBiz(t){
+  let b;
+  try{
+    const r=await fetch(`${URL_}/rest/v1/rpc/admin_biz`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
+    b=await r.json();
+  }catch(e){return}
+  if(!b||b.err||b.code){$("money").innerHTML='<div class="empty">ما قدرنا نجيب أرقام الفلوس.</div>';return}
+  renderBiz(b);
+}
+function renderBiz(b){
+  const ended=(b.trials_converted||0)+(b.trials_lost||0);
+  const ai=b.ai||{}, act=b.active_30d||0;
+  const K=[
+    ["المبيعات كلها (ريال)",sar(b.gross_total),`الصافي تقريبا ${sar(b.gross_total*NET)} · ${fmt(b.payments)} دفعة`,"hot"],
+    ["آخر 30 يوم (ريال)",sar(b.gross_30d),`اليوم ${sar(b.gross_today)} · أسبوع ${sar(b.gross_7d)}`],
+    ["الدخل الشهري المتكرر",sar(b.mrr),`صافي ${sar(b.mrr*NET)} · بالسنة ${sar(b.mrr*12)}`,"gold"],
+    ["تحويل التجربة",ended?pct(b.trials_converted,ended):"—",ended?`${fmt(b.trials_converted)} دفعوا من ${fmt(ended)} خلصت تجربتهم`:`ما خلصت تجربة للحين · جارية ${fmt(b.subs_trial)}`],
+    ["استرجاع",fmt(b.refunds),`${sar(b.refunds_amount)} ريال`],
+    ["تكلفة الذكاء 30 يوم (ريال)",sar2(ai.cost),`${sar2(act?ai.cost/act:0)} لكل مستخدم نشط · تقديري`],
+  ];
+  $("money").innerHTML=K.map(([l,v,s,c])=>`<div class="k${c?" "+c:""}"><span>${esc(l)}</span><b class="num">${esc(v)}</b><small>${esc(s)}</small></div>`).join("");
+  const g=Math.min(1,(b.gross_total||0)/100000);
+  $("goalv").textContent=`${sar(b.gross_total)} (${(g*100).toFixed(g<.1?1:0)}%)`;
+  $("goalbar").style.width=Math.max(g*100,b.gross_total>0?1:0)+"%";
+  const st=[];
+  st.push(b.last_note?`آخر إشعار من أبل: ${dt(b.last_note)} (${fmt(b.notes_30d)} آخر 30 يوم).`:"إشعارات أبل ما وصلت للحين.");
+  if(b.unlinked) st.push(`${fmt(b.unlinked)} مشتري بدون حساب (اشتروا وما سجلوا دخول).`);
+  if(b.subs_unknown) st.push(`${fmt(b.subs_unknown)} اشتراك بدون تفاصيل من أبل.`);
+  $("applestat").textContent=st.join(" ");
+
+  $("prods").innerHTML=(b.by_product||[]).map(p=>`<tr><td>${esc(PROD[p.product]||p.product)}</td><td class="n">${fmt(p.n)}${p.renews?` <small>(${fmt(p.renews)} تجديد)</small>`:""}</td><td class="n">${sar(p.gross)}</td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما فيه دفعات للحين</td></tr>';
+
+  const S=[
+    ["مشتركين شهري",b.subs_monthly],
+    ["مشتركين سنوي",b.subs_yearly],
+    ["في التجربة الحين",b.subs_trial],
+    ["قفلوا التجديد",b.subs_ending],
+    ["خلص اشتراكهم (30 يوم)",b.subs_lost_30d],
+    ["تجارب بدأت",b.trials_total],
+    ["تحولت لمدفوع",b.trials_converted],
+    ["ألغوا أثناء التجربة",b.trials_canceled],
+    ["مؤسسين أبل",b.founders_apple],
+  ];
+  $("subs").innerHTML=bars(S.map(([l,v,x])=>[l,v||0,x]),Math.max(1,...S.map(x=>x[1]||0)));
+
+  const f=b.funnel||{}, fi=f.installs||0;
+  $("funnel").innerHTML=fi?bars([
+    ["ثبّت التطبيق",fi,"100%"],
+    ["شاف «خطتك جاهزة»",f.plan||0,pct(f.plan,fi)],
+    ["شاف شاشة أول وجبة",f.meal_view||0,pct(f.meal_view,fi)],
+    ["سجّل أكل",f.meal||0,pct(f.meal,fi)],
+    ["شاف صفحة الاشتراك",f.paywall||0,pct(f.paywall,fi)],
+    ["بدأ تجربة",f.trial||0,pct(f.trial,fi)],
+    ["شاف عرض المؤسسين",f.founder_offer||0,pct(f.founder_offer,fi)],
+    ["اشترى أو اشترك",f.bought||0,pct(f.bought,fi)],
+  ],fi):'<div class="empty">ما فيه تثبيت آخر 30 يوم</div>';
+
+  const vs=(b.by_version||[]).slice().sort((a,c)=>String(c.v).localeCompare(String(a.v),"en",{numeric:true}));
+  $("byver").innerHTML=vs.map(x=>`<tr><td>نسخة ${esc(x.v)}</td><td class="n">${fmt(x.installs)}</td><td class="n">${fmt(x.saw)} <small>${pct(x.saw,x.installs)}</small></td><td class="n">${fmt(x.trial)} <small>${pct(x.trial,x.installs)}</small></td><td class="n">${fmt(x.bought)} <small>${pct(x.bought,x.installs)}</small></td></tr>`).join("")||'<tr><td class="empty" colspan="5">ما فيه بيانات</td></tr>';
+
+  revData=b.rev_days||[]; drawRev();
+}
+const rs=$("rev");
+function drawRev(){
+  const W=rs.clientWidth,H=rs.clientHeight,days=revData; if(!W||!days.length) return;
+  const pad={t:16,b:22,l:6,r:34}, n=days.length, bw=(W-pad.l-pad.r)/n;
+  const max=Math.max(35,...days.map(x=>+x.v||0));
+  const y=v=>pad.t+(H-pad.t-pad.b)*(1-v/max);
+  let g=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(max)}" y2="${y(max)}" stroke="#223036"/><text x="${W-4}" y="${y(max)+4}" fill="#91a3a3" font-size="11" text-anchor="end">${sar(max)}</text>`;
+  days.forEach((x,i)=>{
+    const v=+x.v||0, X=W-pad.r-(i+1)*bw, w=Math.max(2,bw*.7), ox=X+(bw-w)/2;
+    if(v>0) g+=`<rect x="${ox}" y="${y(v)}" width="${w}" height="${H-pad.b-y(v)}" rx="2" fill="#ff7a3d"><title>${x.d}: ${sar2(v)}</title></rect>`;
+    const every=W<520?7:5;
+    if(i%every===0) g+=`<text x="${ox+w/2}" y="${H-6}" fill="#91a3a3" font-size="11" text-anchor="middle">${dshort(x.d)}</text>`;
+  });
+  rs.innerHTML=g;
 }
 
 /* ===== تنبيه الشراء (Web Push) ===== */
@@ -276,9 +388,8 @@ function render(d){
   const perUser=d.active_7d?(d.opens_7d/d.active_7d).toFixed(1):"0";
   const K=[
     ["مبيعات أبل",fmt(d.sales_total),`اليوم ${fmt(d.sales_today)} · أسبوع ${fmt(d.sales_7d)}`,"hot"],
-    ["إيراد المؤسسين (ريال)",money(d.sales_total*PRICE),"تقريبي، قبل الضريبة وعمولة أبل"],
     ["المؤسسين",fmt(d.founders),`زد ${fmt(d.founders_zid)} · باقي ${fmt(d.founders_left)} مقعد`,"gold",seats?d.founders/seats:0],
-    ["مشتركين بلس",fmt(d.plus_active),`فعّال الحين · كل الاشتراكات ${fmt(d.plus_total)}`,"gold"],
+    ["بلس فعّال",fmt(d.plus_active),`مع اللي في التجربة · كل الاشتراكات ${fmt(d.plus_total)}`,"gold"],
     ["تثبيت الآيفون",fmt(d.installs),`اليوم ${fmt(d.installs_today)} · أسبوع ${fmt(d.installs_7d)}`],
     ["نشطين",fmt(d.active_7d),`اليوم ${fmt(d.active_today)} · 7 أيام · شهر ${fmt(d.active_30d)}`],
     ["فتح التطبيق",perUser,`مرة لكل مستخدم بالأسبوع (${fmt(d.opens_7d)} فتحة)`],
@@ -287,14 +398,6 @@ function render(d){
   ];
   $("kpis").innerHTML=K.map(([l,v,s,c,m])=>`<div class="k${c?" "+c:""}"><span>${esc(l)}</span><b class="num">${esc(v)}</b><small>${esc(s)}</small>${m!=null?`<div class="meter"><i style="width:${Math.round(m*100)}%"></i></div>`:""}</div>`).join("");
 
-  const f=d.funnel||{}, fi=f.installs||0;
-  $("funnel").innerHTML=fi?bars([
-    ["ثبّت التطبيق",fi,"100%"],
-    ["شاف شاشة الاشتراك",f.paywall||0,pct(f.paywall,fi)],
-    ["سجّل حساب",f.signed||0,pct(f.signed,fi)],
-    ["سجّل أكل",f.first_meal||0,pct(f.first_meal,fi)],
-    ["اشترى أو اشترك",f.bought||0,pct(f.bought,fi)],
-  ],fi):'<div class="empty">ما فيه تثبيت آخر 30 يوم</div>';
 
   $("feats").innerHTML=(d.features||[]).map(x=>`<tr><td>${esc(FEAT[x.name]||x.name)}</td><td class="n">${fmt(x.n7)} <small>(${fmt(x.u7)})</small></td><td class="n">${fmt(x.n)} <small>(${fmt(x.u)})</small></td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما فيه بيانات</td></tr>';
 
@@ -351,7 +454,7 @@ function drawHours(){
   });
   hs.innerHTML=g;
 }
-const ro=new ResizeObserver(()=>{draw();drawHours()}); ro.observe(s); ro.observe(hs);
+const ro=new ResizeObserver(()=>{draw();drawHours();drawRev()}); ro.observe(s); ro.observe(hs); ro.observe(rs);
 load(); setInterval(()=>{if(!$("dash").hidden&&!document.hidden) load()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("dash").hidden) load()});
 }
