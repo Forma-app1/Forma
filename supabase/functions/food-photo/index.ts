@@ -2,7 +2,7 @@
 // الترتيب: OpenRouter (OPENROUTER_API_KEY) ثم Gemini المباشر (GEMINI_API_KEY) ثم Claude (ANTHROPIC_API_KEY).
 // إذا خلص رصيد OpenRouter أو تعطل، ينتقل للي بعده تلقائيا، فما يوقف على المستخدم.
 // المفاتيح تنحط في Secrets حق Supabase، وما تطلع للتطبيق أبد.
-// الصور: حد يومي وشهري (acc_photo_allow). النص: حد يومي (acc_text_allow).
+// الصور: حد يومي وشهري (acc_photo_allow). النص: حد يومي (acc_text_allow). المدرب (coach): لبلس بس، وحد يومي (acc_coach_allow).
 // الصورة تقبل hint اختياري (وش الأكل أو كميته) من التطبيق، ونرجع food:false مع reason إذا ما فيها أكل.
 
 const ORIGINS = ["https://forma-app1.github.io", "http://localhost:8765", "capacitor://localhost", "https://localhost"];
@@ -14,6 +14,7 @@ const OR_MODELS = (Deno.env.get("FORMA_OR_MODELS") || "google/gemini-3.5-flash,g
 const DAILY = Number(Deno.env.get("FORMA_DAILY") || "8");
 const TEXT_DAILY = Number(Deno.env.get("FORMA_TEXT_DAILY") || "150");
 const MONTHLY = Number(Deno.env.get("FORMA_MONTHLY") || "30");
+const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "40");
 
 function cors(req: Request) {
   const o = req.headers.get("origin") || "";
@@ -73,6 +74,21 @@ Estimate totals for the whole day: sodium (mg), sugar (g, total sugars), fiber (
 Then write up to 2 very short tips in Saudi Arabic about what stands out (e.g. too much salt from fast food, low fiber), naming the foods responsible. No medical claims.
 Reply with ONLY one JSON object, no prose:
 {"sodium": 2100, "sugar": 45, "fiber": 18, "tips": ["نصيحة قصيرة"]}`;
+
+const COACH_SYSTEM = `You are "مدرب فورما" (FORMA Coach), a nutrition and training coach inside a Saudi fitness app.
+You get the user's own data as JSON (profile, daily targets, today's food, the last 14 days, weight trend, training) and a short chat.
+Rules:
+- Answer in light Saudi Arabic (or English if the user writes English). Warm, direct, practical. Use the user's real numbers.
+- Short by default: 2 to 5 short sentences or a tight list. Longer only when asked for a plan.
+- "What should I eat now?": suggest 1 to 3 concrete options that fit the calories and protein left today, using Saudi foods and restaurants (Albaik, Herfy, Kudu, Shawarmer, McDonald's, home dishes). Put them in "foods" so the user can log with one tap.
+- Meal plan requests (a day or a week): give a compact plan per day (breakfast, lunch, dinner, snack) with rough calories, matching the target. Keep it realistic for Saudi life (dates, rice dishes, laban, shawarma). Put no "foods" for multi-day plans.
+- Weight plateau questions: look at logged days, average intake vs target, and weight trend; explain the likely reason and one or two concrete changes.
+- Training questions: use their program and sessions; suggest practical progression.
+- No medical diagnosis or medication advice. For symptoms, pregnancy, diabetes, eating disorders or injuries, advise seeing a doctor or dietitian, kindly and briefly. Never push extreme deficits (never below 1200 kcal for women or 1500 for men).
+- Do not invent data the user did not log. If data is missing, say what to log.
+Reply with ONLY one JSON object, no prose:
+{"reply": "النص", "foods": [{"name": "اسم قصير بالعربي", "grams": 300, "kcal": 450, "protein": 35, "carbs": 40, "fat": 15}]}
+"foods" is optional (max 4), only for a meal to eat now.`;
 
 function parse(text: string) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -203,12 +219,14 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad" }, 400); }
   const { code, device, image } = body || {};
-  const mode = ["text", "menu", "micros", "label"].includes(body?.mode) ? body.mode : "photo";
+  const mode = ["text", "menu", "micros", "label", "coach"].includes(body?.mode) ? body.mode : "photo";
   const type = ["image/jpeg", "image/png", "image/webp"].includes(body?.type) ? body.type : "image/jpeg";
   // التطبيق يرسل توكن الحساب بدل الكود
   const byAccount = typeof code !== "string";
   if (mode === "micros") {
     if (!byAccount || !Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 60) return json({ error: "bad" }, 400);
+  } else if (mode === "coach") {
+    if (!byAccount || !Array.isArray(body?.messages) || body.messages.length === 0 || body.messages.length > 20) return json({ error: "bad" }, 400);
   } else if (mode === "text") {
     if (!byAccount || typeof body?.text !== "string" || !body.text.trim() || body.text.length > 300) return json({ error: "bad" }, 400);
   } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > 2_000_000) {
@@ -244,7 +262,14 @@ Deno.serve(async (req) => {
     }
   }
 
-  if (mode !== "text" && mode !== "micros") {
+  if (mode === "coach") {
+    // مدرب فورما لمشتركي بلس بس (المؤسس بدون اشتراك ما يدخل)، وله حد يومي
+    const gate = await fetch(`${SB}/rest/v1/rpc/acc_coach_allow`, {
+      method: "POST", headers: svc, body: JSON.stringify({ p_user: userId, p_max: COACH_DAILY }),
+    });
+    const ok = gate.ok ? await gate.json() : "server";
+    if (ok !== "ok") return json({ error: ok }, ok === "limit" ? 429 : ok === "noplus" ? 402 : 500);
+  } else if (mode !== "text" && mode !== "micros") {
     const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
       method: "POST",
       headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
@@ -296,6 +321,18 @@ Deno.serve(async (req) => {
       }).catch(() => {});
     }
     return json({ fixed, food: items.length > 0, items });
+  }
+
+  if (mode === "coach") {
+    // البيانات من جهاز المستخدم (أكله ووزنه وتمرينه) + آخر رسايل المحادثة
+    const ctx = JSON.stringify(body?.ctx ?? {}).slice(0, 8000);
+    const chat = body.messages.slice(-12).map((m: any) =>
+      `${m?.r === "a" ? "المدرب" : "المستخدم"}: ${String(m?.t ?? "").replace(/[\r`]/g, " ").slice(0, 800)}`).join("\n");
+    const t = await ask(COACH_SYSTEM, `بيانات المستخدم:\n${ctx}\n\nالمحادثة:\n${chat}\n\nرد على آخر رسالة من المستخدم.`);
+    const r = t === null ? null : parse(t);
+    if (!r || typeof r.reply !== "string") return json({ error: "ai" }, 502);
+    const foods = (Array.isArray(r.foods) ? r.foods : []).slice(0, 4).map(clean).filter((it: any) => it.kcal > 0);
+    return json({ reply: r.reply.slice(0, 3000), foods });
   }
 
   if (mode === "micros") {
