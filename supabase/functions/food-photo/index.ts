@@ -14,7 +14,7 @@ const OR_MODELS = (Deno.env.get("FORMA_OR_MODELS") || "google/gemini-3.5-flash,g
 const DAILY = Number(Deno.env.get("FORMA_DAILY") || "8");
 const TEXT_DAILY = Number(Deno.env.get("FORMA_TEXT_DAILY") || "150");
 const MONTHLY = Number(Deno.env.get("FORMA_MONTHLY") || "30");
-const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "40");
+const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "15");
 
 function cors(req: Request) {
   const o = req.headers.get("origin") || "";
@@ -79,9 +79,10 @@ const COACH_SYSTEM = `You are "مدرب فورما" (FORMA Coach), a nutrition a
 You get the user's own data as JSON (profile, daily targets, today's food, the last 14 days, weight trend, training) and a short chat.
 Rules:
 - Answer in light Saudi Arabic (or English if the user writes English). Warm, direct, practical. Use the user's real numbers.
-- Short by default: 2 to 5 short sentences or a tight list. Longer only when asked for a plan.
+- Be brief and sharp: default is 1 to 3 short sentences, under 50 words. Lead with the answer, then the one number or action that matters. No greetings, no restating the question, no generic advice they already know, no lists unless needed.
+- Think before answering: check calories and protein left, logged days, weight trend and training from the data, and give the single most useful insight.
 - "What should I eat now?": suggest 1 to 3 concrete options that fit the calories and protein left today, using Saudi foods and restaurants (Albaik, Herfy, Kudu, Shawarmer, McDonald's, home dishes). Put them in "foods" so the user can log with one tap.
-- Meal plan requests (a day or a week): give a compact plan per day (breakfast, lunch, dinner, snack) with rough calories, matching the target. Keep it realistic for Saudi life (dates, rice dishes, laban, shawarma). Put no "foods" for multi-day plans.
+- Meal plan requests: one day = 4 short lines (meal: food, kcal). A week = one short line per day. Match the target, realistic Saudi food (dates, rice dishes, laban, shawarma). No "foods" for multi-day plans.
 - Weight plateau questions: look at logged days, average intake vs target, and weight trend; explain the likely reason and one or two concrete changes.
 - Training questions: use "training" (program, days, recent sessions with the top set per exercise, best lifts with estimated 1RM, sessions in the last 14 days). Give concrete numbers for the next session (e.g. "بنش: جرّب 62.5 كجم × 8"), simple progressive overload (add 2.5 kg upper / 5 kg lower when all sets hit the top reps), and when to deload (stalled 2 to 3 sessions). Mention sleep, protein and calories when they explain a stall. Short form cues are fine. For pain or injury, tell them to stop that movement and see a physiotherapist or doctor.
 - Progress questions: compare the last 14 days of calories and protein with targets, the weight change, and training consistency; say what is working and one or two changes.
@@ -98,6 +99,37 @@ function parse(text: string) {
 }
 const num1 = (v: unknown, max: number) => { const n = Math.round(Number(v) * 10) / 10; return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
 const num = (v: unknown, max: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 ? Math.min(n, max) : 0; };
+
+// المدرب: ردود قصيرة (حد 700 توكن) ونرجع التكلفة الحقيقية من OpenRouter عشان تطلع في اللوحة
+async function coachCall(key: string, system: string, prompt: string): Promise<{ text: string; usd: number } | null> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25_000);
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      signal: ctl.signal,
+      headers: { Authorization: `Bearer ${key}`, "content-type": "application/json", "HTTP-Referer": "https://forma-app1.github.io/Forma/", "X-Title": "FORMA" },
+      body: JSON.stringify({
+        models: OR_MODELS,
+        messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+        reasoning: { effort: "low", exclude: true },
+        max_tokens: 700,
+        usage: { include: true },
+      }),
+    });
+    if (!res.ok) { console.error("coach openrouter", res.status, (await res.text()).slice(0, 300)); return null; }
+    const out = await res.json();
+    const text = out?.choices?.[0]?.message?.content;
+    if (typeof text !== "string" || !text) return null;
+    return { text, usd: Number(out?.usage?.cost) || 0 };
+  } catch (e) {
+    console.error("coach fail", String(e));
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function openrouter(key: string, system: string, prompt: string, image?: string, type = "image/jpeg"): Promise<string | null> {
   const ctl = new AbortController();
@@ -327,9 +359,15 @@ Deno.serve(async (req) => {
   if (mode === "coach") {
     // البيانات من جهاز المستخدم (أكله ووزنه وتمرينه) + آخر رسايل المحادثة
     const ctx = JSON.stringify(body?.ctx ?? {}).slice(0, 8000);
-    const chat = body.messages.slice(-12).map((m: any) =>
-      `${m?.r === "a" ? "المدرب" : "المستخدم"}: ${String(m?.t ?? "").replace(/[\r`]/g, " ").slice(0, 800)}`).join("\n");
-    const t = await ask(COACH_SYSTEM, `بيانات المستخدم:\n${ctx}\n\nالمحادثة:\n${chat}\n\nرد على آخر رسالة من المستخدم.`);
+    const chat = body.messages.slice(-8).map((m: any) =>
+      `${m?.r === "a" ? "المدرب" : "المستخدم"}: ${String(m?.t ?? "").replace(/[\r`]/g, " ").slice(0, 600)}`).join("\n");
+    const prompt = `بيانات المستخدم:\n${ctx}\n\nالمحادثة:\n${chat}\n\nرد على آخر رسالة من المستخدم.`;
+    const c = OKEY ? await coachCall(OKEY, COACH_SYSTEM, prompt) : null;
+    const t = c ? c.text : await ask(COACH_SYSTEM, prompt);
+    // التكلفة: الحقيقية من OpenRouter، ولو رحنا للاحتياط نقدرها بسنت
+    await fetch(`${SB}/rest/v1/rpc/ai_cost_add`, {
+      method: "POST", headers: svc, body: JSON.stringify({ p_kind: "coach", p_usd: c ? c.usd : (t ? 0.01 : 0) }),
+    }).catch(() => {});
     const r = t === null ? null : parse(t);
     if (!r || typeof r.reply !== "string") return json({ error: "ai" }, 502);
     const foods = (Array.isArray(r.foods) ? r.foods : []).slice(0, 4).map(clean).filter((it: any) => it.kcal > 0);
