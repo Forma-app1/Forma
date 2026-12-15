@@ -352,7 +352,7 @@ function drawCeo(){
 }
 
 /* ===== الفلوس والاشتراكات (admin_biz) ===== */
-const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي"};
+const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي","sa.forma.app.plus.monthly.founder":"بلس شهري (مؤسسين)","sa.forma.app.plus.yearly.founder":"بلس سنوي (مؤسسين)"};
 const sar=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
 const sar2=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 let revData=[];
@@ -364,6 +364,20 @@ async function loadBiz(t){
   }catch(e){return}
   if(!b||b.err||b.code){$("money").innerHTML='<div class="empty">ما قدرنا نجيب أرقام الفلوس.</div>';return}
   renderBiz(b);
+  loadCoach(t);
+}
+/* ===== مدرب فورما: التكلفة الحقيقية (admin_coach) ===== */
+async function loadCoach(t){
+  let c;
+  try{
+    const r=await fetch(`${URL_}/rest/v1/rpc/admin_coach`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
+    c=await r.json();
+  }catch(e){return}
+  if(!c||c.err||c.code)return;
+  const per=c.users_30d?c.sar_30d/c.users_30d:0;
+  const el=document.createElement("div");el.className="k";
+  el.innerHTML=`<span>مدرب فورما 30 يوم (ريال)</span><b class="num">${esc(sar2(c.sar_30d))}</b><small>${esc(`${fmt(c.calls_30d)} سؤال من ${fmt(c.users_30d)} مستخدم · ${sar2(per)} لكل مستخدم · السؤال ${sar2((c.avg_usd_call||0)*3.75)} · اليوم ${fmt(c.calls_today)} · أعلى مستخدم بيوم ${fmt(c.max_user_day)}`)}</small>`;
+  $("money").appendChild(el);
 }
 function renderBiz(b){
   const ended=(b.trials_converted||0)+(b.trials_lost||0);
