@@ -352,7 +352,7 @@ function drawCeo(){
 }
 
 /* ===== الفلوس والاشتراكات (admin_biz) ===== */
-const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي","sa.forma.app.plus.monthly.founder":"بلس شهري (مؤسسين)","sa.forma.app.plus.yearly.founder":"بلس سنوي (مؤسسين)"};
+const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي","sa.forma.app.plus.monthly.founder":"بلس شهري (مؤسسين)","sa.forma.app.plus.yearly.founder":"بلس سنوي (مؤسسين)","sa.forma.app.plus.weekly":"بلس أسبوعي"};
 const sar=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
 const sar2=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 let revData=[];
@@ -403,6 +403,7 @@ function renderBiz(b){
   $("prods").innerHTML=(b.by_product||[]).map(p=>`<tr><td>${esc(PROD[p.product]||p.product)}</td><td class="n">${fmt(p.n)}${p.renews?` <small>(${fmt(p.renews)} تجديد)</small>`:""}</td><td class="n">${sar(p.gross)}</td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما فيه دفعات للحين</td></tr>';
 
   const S=[
+    ["مشتركين أسبوعي",b.subs_weekly],
     ["مشتركين شهري",b.subs_monthly],
     ["مشتركين سنوي",b.subs_yearly],
     ["في التجربة الحين",b.subs_trial],
