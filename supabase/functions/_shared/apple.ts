@@ -6,7 +6,7 @@
 export const BUNDLE = Deno.env.get("APPLE_BUNDLE_ID") || "com.alageel.forma";
 export const PRODUCTS = ["sa.forma.app.founder"];
 // اشتراكات بلس، ومعها نسخة المؤسسين المخفضة (نفس المجموعة)
-export const SUBS = ["sa.forma.app.plus.yearly", "sa.forma.app.plus.monthly", "sa.forma.app.plus.yearly.founder", "sa.forma.app.plus.monthly.founder"];
+export const SUBS = ["sa.forma.app.plus.yearly", "sa.forma.app.plus.monthly", "sa.forma.app.plus.yearly.founder", "sa.forma.app.plus.monthly.founder", "sa.forma.app.plus.weekly"];
 // سعر القائمة لو أبل ما رجعت السعر (ريال، شامل الضريبة)
 export const LIST: Record<string, number> = {
   "sa.forma.app.founder": 34.99,
@@ -14,6 +14,7 @@ export const LIST: Record<string, number> = {
   "sa.forma.app.plus.yearly": 89.99,
   "sa.forma.app.plus.monthly.founder": 9.99,
   "sa.forma.app.plus.yearly.founder": 59.99,
+  "sa.forma.app.plus.weekly": 12.99,
 };
 
 const SB = Deno.env.get("SUPABASE_URL")!;
