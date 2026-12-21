@@ -33,6 +33,9 @@ Deno.serve(async (req) => {
     const pid = String(tx.productId);
     if (tx.bundleId !== BUNDLE || (!PRODUCTS.includes(pid) && !SUBS.includes(pid))) return json({ err: "product" });
     if (tx.revocationDate) return json({ err: "revoked" });
+    // لو التطبيق ربط الشراء بحساب (appAccountToken = رقم الحساب)، ما يقدر حساب ثاني ياخذه
+    const owner = String(tx.appAccountToken || "").toLowerCase();
+    if (owner && owner !== String(user.id || "").toLowerCase()) return json({ err: "taken" });
     // سجل الدفعات والسعر ونوع الاشتراك (للوحة). لو فشل ما يوقف الشراء.
     try { await syncCustomer(id); } catch (e) { console.error("sync", (e as Error).message); }
     // كود خصم مسوّق (offerType 3 = Offer Code): نحفظه على سطر العضوية للعمولة

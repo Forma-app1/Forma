@@ -25,8 +25,10 @@ Deno.serve(async (req) => {
     const u = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", {
       headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: req.headers.get("authorization") || "" },
     });
-    const email = u.ok ? String((await u.json()).email || "").toLowerCase() : "";
-    if (!ADMINS.includes(email)) return json({ err: "no" }, 403);
+    const me = u.ok ? await u.json() : {};
+    const email = String(me.email || "").toLowerCase();
+    // نفس قاعدة اللوحة: الإيميل لازم يكون مؤكد
+    if (!ADMINS.includes(email) || !me.email_confirmed_at) return json({ err: "no" }, 403);
   }
 
   if (body && body.backfill === true) {
