@@ -15,6 +15,9 @@ const DAILY = Number(Deno.env.get("FORMA_DAILY") || "8");
 const TEXT_DAILY = Number(Deno.env.get("FORMA_TEXT_DAILY") || "150");
 const MONTHLY = Number(Deno.env.get("FORMA_MONTHLY") || "30");
 const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "15");
+// 1.7: تجربة مجانية لغير المشتركين: 3 صور و3 رسائل للمدرب (مدى الحياة لكل جهاز)
+const FREE_PHOTOS = Number(Deno.env.get("FORMA_FREE_PHOTOS") || "3");
+const FREE_COACH = Number(Deno.env.get("FORMA_FREE_COACH") || "3");
 
 function cors(req: Request) {
   const o = req.headers.get("origin") || "";
@@ -245,7 +248,12 @@ export function agreeItems(a: CItem[], b: CItem[]): boolean {
 
 Deno.serve(async (req) => {
   const h = cors(req);
-  const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "Content-Type": "application/json" } });
+  // الباقي من التجربة المجانية يرجع مع الرد (free_left) عشان التطبيق يعرضه
+  let tasteLeft: number | null = null;
+  const json = (b: unknown, s = 200) => {
+    const o = tasteLeft !== null && b && typeof b === "object" && !Array.isArray(b) ? { ...(b as Record<string, unknown>), free_left: tasteLeft } : b;
+    return new Response(JSON.stringify(o), { status: s, headers: { ...h, "Content-Type": "application/json" } });
+  };
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
@@ -273,11 +281,25 @@ Deno.serve(async (req) => {
 
   const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   let userId: string | null = null;
+  // جهاز التطبيق: للتجربة المجانية (حتى لو ما سجل دخول)
+  const dev = byAccount && typeof device === "string" && /^[A-Za-z0-9-]{8,64}$/.test(device) ? device : "";
+  const tasteable = (mode === "photo" || mode === "coach") && dev !== "";
   if (byAccount) {
     const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: req.headers.get("authorization") || "" } });
-    if (!u.ok) return json({ error: "nolic" }, 403);
-    userId = (await u.json()).id;
+    if (u.ok) userId = (await u.json()).id;
+    else if (!tasteable) return json({ error: "nolic" }, 403);
   }
+  const svcH = { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" };
+  // يرجع true لو باقي له من التجربة (ويحسبها)
+  const taste = async (kind: string, max: number): Promise<boolean> => {
+    if (!tasteable || max <= 0) return false;
+    const r = await fetch(`${SB}/rest/v1/rpc/free_taste`, { method: "POST", headers: svcH, body: JSON.stringify({ p_key: `taste:${kind}:${dev}`, p_max: max }) });
+    if (!r.ok) return false;
+    const left = Number(await r.json());
+    if (left < 0) return false;
+    tasteLeft = left;
+    return true;
+  };
   // النص رخيص: يكفي إن الحساب مسجّل. الصور والمنيو لها حد يومي وشهري
   // البحث النصي: إذا الأكلة معتمدة في الذاكرة نرجعها بدون ذكاء وبدون ما تنحسب من حده اليومي
   const ck = mode === "text" ? cacheKey(String(body.text)) : "";
@@ -296,20 +318,32 @@ Deno.serve(async (req) => {
   }
 
   if (mode === "coach") {
-    // مدرب فورما لمشتركي بلس بس (المؤسس بدون اشتراك ما يدخل)، وله حد يومي
-    const gate = await fetch(`${SB}/rest/v1/rpc/acc_coach_allow`, {
-      method: "POST", headers: svc, body: JSON.stringify({ p_user: userId, p_max: COACH_DAILY }),
-    });
-    const ok = gate.ok ? await gate.json() : "server";
-    if (ok !== "ok") return json({ error: ok }, ok === "limit" ? 429 : ok === "noplus" ? 402 : 500);
+    // مدرب فورما لمشتركي بلس (المؤسس بدون اشتراك ما يدخل)، وله حد يومي.
+    // 1.7: غير المشترك (أو بدون حساب) له 3 رسائل مجانية
+    let ok = "nolic";
+    if (userId) {
+      const gate = await fetch(`${SB}/rest/v1/rpc/acc_coach_allow`, {
+        method: "POST", headers: svc, body: JSON.stringify({ p_user: userId, p_max: COACH_DAILY }),
+      });
+      ok = gate.ok ? await gate.json() : "server";
+    }
+    if ((ok === "noplus" || ok === "nolic") && await taste("coach", FREE_COACH)) ok = "ok";
+    else if ((ok === "noplus" || ok === "nolic") && tasteable) ok = "freeout";
+    if (ok !== "ok") return json({ error: ok }, ok === "limit" ? 429 : ok === "noplus" || ok === "freeout" ? 402 : ok === "nolic" ? 403 : 500);
   } else if (mode !== "text" && mode !== "micros") {
-    const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
-      method: "POST",
-      headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
-      body: JSON.stringify(byAccount ? { p_user: userId, p_max: DAILY, p_month: MONTHLY } : { p_code: code, p_device: device, p_max: DAILY }),
-    });
-    const ok = gate.ok ? await gate.json() : "server";
-    if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" ? 429 : ok === "nolic" ? 403 : 500);
+    let ok = "nolic";
+    if (userId || !byAccount) {
+      const gate = await fetch(`${SB}/rest/v1/rpc/${byAccount ? "acc_photo_allow" : "photo_allow"}`, {
+        method: "POST",
+        headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" },
+        body: JSON.stringify(byAccount ? { p_user: userId, p_max: DAILY, p_month: MONTHLY } : { p_code: code, p_device: device, p_max: DAILY }),
+      });
+      ok = gate.ok ? await gate.json() : "server";
+    }
+    // 1.7: تصوير الأكل بدون عضوية: 3 صور مجانية
+    if (ok === "nolic" && mode === "photo" && await taste("photo", FREE_PHOTOS)) ok = "ok";
+    else if (ok === "nolic" && tasteable) ok = "freeout";
+    if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" ? 429 : ok === "nolic" ? 403 : ok === "freeout" ? 402 : 500);
   } else {
     // حد يومي للنص عشان ما يستهلك أحد الرصيد. إذا الدالة مو موجودة بعد نكمل عادي
     const gate = await fetch(`${SB}/rest/v1/rpc/acc_text_allow`, {
