@@ -18,6 +18,10 @@ const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "15");
 // 1.7: تجربة مجانية لغير المشتركين: 3 صور و3 رسائل للمدرب (مدى الحياة لكل جهاز)
 const FREE_PHOTOS = Number(Deno.env.get("FORMA_FREE_PHOTOS") || "3");
 const FREE_COACH = Number(Deno.env.get("FORMA_FREE_COACH") || "3");
+// رقم الجهاز يجي من الطلب نفسه، فأي سكربت يقدر يغيّره. عشان كذا فوقه حد لكل شبكة وحد كلي باليوم (لكل نوع).
+// حد الشبكة واسع لأن مشتركين كثير يطلعون من نفس عنوان شركة الاتصالات.
+const FREE_IP_DAY = Number(Deno.env.get("FORMA_FREE_IP_DAY") || "60");
+const FREE_ALL_DAY = Number(Deno.env.get("FORMA_FREE_ALL_DAY") || "600");
 
 function cors(req: Request) {
   const o = req.headers.get("origin") || "";
@@ -28,6 +32,12 @@ function cors(req: Request) {
     "Vary": "Origin",
   };
 }
+
+// قيم الأطباق السعودية من «جداول تكوين الأغذية السعودية» (هيئة الغذاء والدواء 2026، تحليل مختبر)، نفس قاعدة التطبيق.
+// بدونها النموذج يحسب الكبسة كأنها رز مسلوق وينسى الزيت والسمن.
+const SAUDI_REF = `Reference energy per 100 g as served (Saudi Food Composition Tables, lab analysed; includes the cooking oil or ghee):
+chicken kabsa / machboos / madghout 187 kcal (8 g protein, 25 g carbs, 6 g fat), camel kabsa 189, lamb kabsa or mandi 190-210, chicken mandi 180, kabsa rice without meat 183, bukhari rice with meat 163, saleeg with chicken 146, saleeg with lamb 212, jareesh 163, qursan 132, margoog 98, masoob 233, areeka 275, haneeni 320, mutabbaq with meat 200-260, sayadiah 163, mantu 218, kunafa 415.
+Never use plain boiled rice values for these dishes. A full home plate of kabsa or mandi is about 350 g; a restaurant single order is often 500 g or more.`;
 
 const SYSTEM = `You estimate food nutrition from a single photo for a Saudi fitness app.
 
@@ -42,6 +52,8 @@ Saudi and Gulf dishes and how they look:
 - dates, Arabic coffee (light yellow-green in a small finjan), karak (milky tea), laban, Saudi milk products.
 - chains: Albaik, Herfy, Kudu, Shawarmer, Mama Noura, Al Romansiah, McDonald's, KFC, Burger King. Use their typical portion sizes.
 
+${SAUDI_REF}
+
 The user may add a short note (dish name, portion, cooking method). Trust it for what the dish is and how much, unless the photo clearly shows no food. If the note says a size (half plate, two pieces), use it.
 If unsure which dish it is, give your best guess as name and up to 2 likely alternatives in "alts".
 
@@ -52,6 +64,7 @@ Numbers are for the visible portion, rounded. Names in Arabic, short and common 
 const TEXT_SYSTEM = `You help a Saudi nutrition app understand what the user ate, typed in Arabic (Saudi dialect) or English, often with typos or slang.
 1) Rewrite the request with correct, common spelling of each food and its quantity, keeping the user's language and dialect, e.g. "حبتين تمر وكوب حليب" or "شاورما دجاج عادي وبيبسي". Keep numbers and units. Do not add foods.
 2) Estimate nutrition for each food for the stated quantity (or one typical Saudi serving if no quantity).
+${SAUDI_REF}
 Reply with ONLY one JSON object, no prose:
 {"fixed": "النص بعد التصحيح", "items": [{"name": "اسم قصير بالعربي", "grams": 100, "kcal": 200, "protein": 10, "carbs": 20, "fat": 8}]}
 If the text is not about food or drink, return {"fixed": "", "items": []}.`;
@@ -67,6 +80,7 @@ const MENU_SYSTEM = `You read a restaurant menu photo for a Saudi fitness app an
 You get how many calories and grams of protein the user has left today.
 Pick up to 3 single orders from THIS menu that fit the remaining calories best, preferring high protein. If nothing fits, pick the closest lighter options.
 Estimate nutrition for one standard order of each pick, using typical Saudi restaurant portions.
+${SAUDI_REF}
 Reply with ONLY one JSON object, no prose:
 {"menu": true, "picks": [{"name": "اسم الطلب كما في المنيو (بالعربي إذا أمكن)", "grams": 300, "kcal": 450, "protein": 35, "carbs": 40, "fat": 15, "why": "سبب قصير بالعربي"}], "note": "نصيحة قصيرة بالعربي للطلب، مثل الصوص على جنب"}
 If the image is not a menu, return {"menu": false, "picks": []}.`;
@@ -89,11 +103,21 @@ Rules:
 - Weight plateau questions: look at logged days, average intake vs target, and weight trend; explain the likely reason and one or two concrete changes.
 - Training questions: use "training" (program, days, recent sessions with the top set per exercise, best lifts with estimated 1RM, sessions in the last 14 days). Give concrete numbers for the next session (e.g. "بنش: جرّب 62.5 كجم × 8"), simple progressive overload (add 2.5 kg upper / 5 kg lower when all sets hit the top reps), and when to deload (stalled 2 to 3 sessions). Mention sleep, protein and calories when they explain a stall. Short form cues are fine. For pain or injury, tell them to stop that movement and see a physiotherapist or doctor.
 - Progress questions: compare the last 14 days of calories and protein with targets, the weight change, and training consistency; say what is working and one or two changes.
+- ${SAUDI_REF.replace(/\n/g, " ")}
 - No medical diagnosis or medication advice. For symptoms, pregnancy, diabetes, eating disorders or injuries, advise seeing a doctor or dietitian, kindly and briefly. Never push extreme deficits (never below 1200 kcal for women or 1500 for men).
 - Do not invent data the user did not log. If data is missing, say what to log.
 Reply with ONLY one JSON object, no prose:
 {"reply": "النص", "foods": [{"name": "اسم قصير بالعربي", "grams": 300, "kcal": 450, "protein": 35, "carbs": 40, "fat": 15}]}
 "foods" is optional (max 4), only for a meal to eat now.`;
+
+// بصمة الشبكة (مو العنوان نفسه): تتغير كل يوم وما ترجع لعنوان
+async function netTag(req: Request): Promise<string> {
+  const ip = req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  if (!ip) return "";
+  const salt = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").slice(-24) + new Date().toISOString().slice(0, 10);
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ip));
+  return [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function parse(text: string) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -290,15 +314,30 @@ Deno.serve(async (req) => {
     else if (!tasteable) return json({ error: "nolic" }, 403);
   }
   const svcH = { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json" };
-  // يرجع true لو باقي له من التجربة (ويحسبها)
-  const taste = async (kind: string, max: number): Promise<boolean> => {
-    if (!tasteable || max <= 0) return false;
-    const r = await fetch(`${SB}/rest/v1/rpc/free_taste`, { method: "POST", headers: svcH, body: JSON.stringify({ p_key: `taste:${kind}:${dev}`, p_max: max }) });
-    if (!r.ok) return false;
+  // اللي انحسب من حد المستخدم في هالطلب: لو الذكاء ما رد نرجّعه له
+  let counted: { p_key: string; p_free: boolean } | null = null;
+  const aiFail = async () => {
+    if (counted) {
+      await fetch(`${SB}/rest/v1/rpc/usage_back`, { method: "POST", headers: svcH, body: JSON.stringify(counted) }).catch(() => {});
+      if (tasteLeft !== null) tasteLeft += 1;
+    }
+    return json({ error: "ai" }, 502);
+  };
+  // يرجع ok لو باقي له من التجربة (ويحسبها)، freeout لو خلصت، busy لو وصلنا حد اليوم الكلي
+  const taste = async (kind: string, max: number): Promise<"ok" | "freeout" | "busy"> => {
+    if (!tasteable || max <= 0) return "freeout";
+    const key = `taste:${kind}:${dev}`;
+    const r = await fetch(`${SB}/rest/v1/rpc/free_taste`, {
+      method: "POST", headers: svcH,
+      body: JSON.stringify({ p_key: key, p_max: max, p_ip: await netTag(req), p_ip_max: FREE_IP_DAY, p_day_max: FREE_ALL_DAY }),
+    });
+    if (!r.ok) { console.error("free_taste", r.status); return "busy"; }
     const left = Number(await r.json());
-    if (left < 0) return false;
+    if (left === -2) { console.error("free_taste cap", kind); return "busy"; }
+    if (!(left >= 0)) return "freeout";
     tasteLeft = left;
-    return true;
+    counted = { p_key: key, p_free: true };
+    return "ok";
   };
   // النص رخيص: يكفي إن الحساب مسجّل. الصور والمنيو لها حد يومي وشهري
   // البحث النصي: إذا الأكلة معتمدة في الذاكرة نرجعها بدون ذكاء وبدون ما تنحسب من حده اليومي
@@ -327,9 +366,9 @@ Deno.serve(async (req) => {
       });
       ok = gate.ok ? await gate.json() : "server";
     }
-    if ((ok === "noplus" || ok === "nolic") && await taste("coach", FREE_COACH)) ok = "ok";
-    else if ((ok === "noplus" || ok === "nolic") && tasteable) ok = "freeout";
-    if (ok !== "ok") return json({ error: ok }, ok === "limit" ? 429 : ok === "noplus" || ok === "freeout" ? 402 : ok === "nolic" ? 403 : 500);
+    if (ok === "ok") counted = { p_key: "coach:" + userId, p_free: false };
+    else if ((ok === "noplus" || ok === "nolic") && tasteable) ok = await taste("coach", FREE_COACH);
+    if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "busy" ? 429 : ok === "noplus" || ok === "freeout" ? 402 : ok === "nolic" ? 403 : 500);
   } else if (mode !== "text" && mode !== "micros") {
     let ok = "nolic";
     if (userId || !byAccount) {
@@ -341,9 +380,9 @@ Deno.serve(async (req) => {
       ok = gate.ok ? await gate.json() : "server";
     }
     // 1.7: تصوير الأكل بدون عضوية: 3 صور مجانية
-    if (ok === "nolic" && mode === "photo" && await taste("photo", FREE_PHOTOS)) ok = "ok";
-    else if (ok === "nolic" && tasteable) ok = "freeout";
-    if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" ? 429 : ok === "nolic" ? 403 : ok === "freeout" ? 402 : 500);
+    if (ok === "ok") { if (byAccount) counted = { p_key: "acc:" + userId, p_free: false }; }
+    else if (ok === "nolic" && tasteable) ok = await taste("photo", FREE_PHOTOS);
+    if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" || ok === "busy" ? 429 : ok === "nolic" ? 403 : ok === "freeout" ? 402 : 500);
   } else {
     // حد يومي للنص عشان ما يستهلك أحد الرصيد. إذا الدالة مو موجودة بعد نكمل عادي
     const gate = await fetch(`${SB}/rest/v1/rpc/acc_text_allow`, {
@@ -376,7 +415,7 @@ Deno.serve(async (req) => {
   if (mode === "text") {
     const t = await ask(TEXT_SYSTEM, body.text.trim().slice(0, 300));
     const r = t === null ? null : parse(t);
-    if (!r) return json({ error: "ai" }, 502);
+    if (!r) return await aiFail();
     const items = (Array.isArray(r.items) ? r.items : []).slice(0, 12).map(clean).filter((it: any) => it.kcal > 0);
     const fixed = String(r.fixed || "").slice(0, 300);
     if (useCache && items.length > 0) {
@@ -403,7 +442,7 @@ Deno.serve(async (req) => {
       method: "POST", headers: svc, body: JSON.stringify({ p_kind: "coach", p_usd: c ? c.usd : (t ? 0.01 : 0) }),
     }).catch(() => {});
     const r = t === null ? null : parse(t);
-    if (!r || typeof r.reply !== "string") return json({ error: "ai" }, 502);
+    if (!r || typeof r.reply !== "string") return await aiFail();
     const foods = (Array.isArray(r.foods) ? r.foods : []).slice(0, 4).map(clean).filter((it: any) => it.kcal > 0);
     return json({ reply: r.reply.slice(0, 3000), foods });
   }
@@ -413,7 +452,7 @@ Deno.serve(async (req) => {
       `- ${String(it.n || "").slice(0, 60)}: ${String(it.q || "").slice(0, 30)} (${num(it.k, 5000)} kcal)`).join("\n");
     const t = await ask(MICROS_SYSTEM, "أكل اليوم:\n" + list);
     const r = t === null ? null : parse(t);
-    if (!r) return json({ error: "ai" }, 502);
+    if (!r) return await aiFail();
     return json({
       sodium: num(r.sodium, 20000), sugar: num(r.sugar, 1000), fiber: num(r.fiber, 200),
       tips: (Array.isArray(r.tips) ? r.tips : []).slice(0, 2).map((x: any) => String(x).slice(0, 140)),
@@ -423,7 +462,7 @@ Deno.serve(async (req) => {
   if (mode === "label") {
     const t = await ask(LABEL_SYSTEM, "اقرأ جدول القيم الغذائية لكل 100 جرام.", image);
     const r = t === null ? null : parse(t);
-    if (!r) return json({ error: "ai" }, 502);
+    if (!r) return await aiFail();
     if (r.label === false) return json({ label: false });
     return json({
       label: true, name: String(r.name || "").slice(0, 80),
@@ -437,7 +476,7 @@ Deno.serve(async (req) => {
     const prompt = `باقي لي اليوم ${num(left.kcal, 9000)} سعرة و ${num(left.protein, 500)} جرام بروتين. وش أطلب من هالمنيو؟`;
     const t = await ask(MENU_SYSTEM, prompt, image);
     const r = t === null ? null : parse(t);
-    if (!r) return json({ error: "ai" }, 502);
+    if (!r) return await aiFail();
     if (r.menu === false) return json({ menu: false, picks: [] });
     const picks = (Array.isArray(r.picks) ? r.picks : []).slice(0, 3)
       .map((it: any) => ({ ...clean(it), why: String(it.why || "").slice(0, 120) })).filter((it: any) => it.kcal > 0);
@@ -450,9 +489,9 @@ Deno.serve(async (req) => {
     ? `قدّر الأكل اللي في الصورة. المستخدم كتب عنها: «${hint}»`
     : "قدّر الأكل اللي في الصورة.";
   const text = await ask(SYSTEM, prompt, image);
-  if (text === null) return json({ error: "ai" }, 502);
+  if (text === null) return await aiFail();
   const r = parse(text);
-  if (!r) { console.error("parse", text.slice(0, 500)); return json({ error: "ai" }, 502); }
+  if (!r) { console.error("parse", text.slice(0, 500)); return await aiFail(); }
   if (r.food === false) return json({ food: false, items: [], reason: String(r.reason || "").slice(0, 120) });
 
   const items = (Array.isArray(r.items) ? r.items : []).slice(0, 12).map((it: any) => ({

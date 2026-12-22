@@ -17,6 +17,10 @@ on:
         type: choice
         options: [food-photo, iap-apple, push-tick, sale-alert, apple-notify]
 
+# أقل صلاحية: قراءة الكود بس. وإصدار أداة Supabase مثبت لأنها تشوف توكن النشر
+permissions:
+  contents: read
+
 concurrency:
   group: deploy-functions
   cancel-in-progress: false
@@ -58,5 +62,5 @@ jobs:
             extra=""
             case "$f" in push-tick|sale-alert|apple-notify) extra="--no-verify-jwt" ;; esac
             echo "== $f $extra"
-            npx -y supabase@latest functions deploy "$f" --project-ref ywqguielxzzpqubgneoa --use-api --yes $extra
+            npx -y supabase@3.7.0 functions deploy "$f" --project-ref ywqguielxzzpqubgneoa --use-api --yes $extra
           done

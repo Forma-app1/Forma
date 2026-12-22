@@ -60,7 +60,13 @@ Deno.serve(async (req) => {
   // سجل الإشعار (للتتبع بس، الأرقام في اللوحة تجي من بيانات أبل). نسجله بعد ما أبل تأكد العملية.
   const note = () => db.from("iap_notes").insert({ type, subtype: sub || null, env, tx: txId || null, orig: tx.originalTransactionId ? String(tx.originalTransactionId) : null });
 
-  if (type === "TEST") { await note(); return json({ ok: true }); }
+  if (type === "TEST") {
+    // إشعار التجربة يوصل بدون رقم عملية نتأكد منه، فنسجل واحد كل 10 دقايق بالكثير عشان ما أحد يعبي الجدول
+    const since = new Date(Date.now() - 600e3).toISOString();
+    const { count } = await db.from("iap_notes").select("id", { count: "exact", head: true }).eq("type", "TEST").gte("at", since);
+    if (!count) await note();
+    return json({ ok: true });
+  }
   if (!txId) return json({ ok: true });
   try {
     const r = await syncCustomer(txId);
