@@ -37,7 +37,6 @@ function calc(text){
 /* عداد: رقم عشوائي للجهاز واسم الحدث بس. اللي كتبه الزائر ما ينرسل */
 var API="https://ywqguielxzzpqubgneoa.supabase.co/rest/v1/rpc/log_events",PUB="sb_publishable_aq-qeqG_fzGVm88wx1XA5w_tX6-Ddcn";
 function id(){
-  // الاسم ما يبدأ بـ forma عمدا: index.html يعتبر أي مفتاح forma مستخدم قديم
   try{var v=localStorage.getItem("hb_id");if(/^[0-9a-f]{16}$/.test(v||""))return v}catch(e){}
   var a=new Uint8Array(8);crypto.getRandomValues(a);
   v=Array.from(a,function(b){return("0"+b.toString(16)).slice(-2)}).join("");

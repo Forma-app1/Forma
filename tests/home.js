@@ -41,6 +41,8 @@ module.exports = async function home() {
     check("campaign tag is counted", t.page.sent.some(b => /"s":"tiktok"/.test(b))); await t.ctx.close();
     t = await open("", { forma_lic: "CI-TEST" });
     check("existing user stays in the app", t.at() === "/", t.at()); await t.ctx.close();
+    t = await open("", { forma_dev: "abc", "forma-v2": JSON.stringify({ profile: null, days: {} }), "forma-inst-skip": "1" });
+    check("opened the site before but never signed up: sees home.html", t.at() === "/home.html", t.at()); await t.ctx.close();
     t = await open("?go=food");
     check("notification links stay in the app", t.at() === "/?go=food" || t.at() === "/", t.at()); await t.ctx.close();
     t = await open("#access_token=x&refresh_token=y");

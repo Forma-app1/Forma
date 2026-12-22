@@ -9,7 +9,9 @@
 (function(){try{
   var q=location.search+location.hash,src=/^\?s=[a-z0-9_]{1,20}$/i.test(q),known=false;
   if(/[?&]app=1/.test(q))localStorage.setItem("forma_web","1");
-  for(var i=0;i<localStorage.length;i++)if(/^forma/.test(localStorage.key(i))){known=true;break}
+  /* مستخدم فعلا: عنده حساب أو كود أو ملف. اللي فتح الموقع قبل وما سجل يشوف صفحة التعريف */
+  ["forma_web","forma_sess","forma_lic","forma_plan","forma_trial"].forEach(function(k){if(localStorage.getItem(k))known=true});
+  if(!known){var d=JSON.parse(localStorage.getItem("forma-v2")||"null");known=!!(d&&(d.profile||Object.keys(d.days||{}).length))}
   var inst=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
   if(!known&&!inst&&(!q||src))location.replace("home.html"+(src?q:""));
 }catch(e){}})();
