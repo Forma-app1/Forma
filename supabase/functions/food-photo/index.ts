@@ -327,10 +327,15 @@ Deno.serve(async (req) => {
   const taste = async (kind: string, max: number): Promise<"ok" | "freeout" | "busy"> => {
     if (!tasteable || max <= 0) return "freeout";
     const key = `taste:${kind}:${dev}`;
-    const r = await fetch(`${SB}/rest/v1/rpc/free_taste`, {
-      method: "POST", headers: svcH,
-      body: JSON.stringify({ p_key: key, p_max: max, p_ip: await netTag(req), p_ip_max: FREE_IP_DAY, p_day_max: FREE_ALL_DAY }),
-    });
+    const count = (b: Record<string, unknown>) => fetch(`${SB}/rest/v1/rpc/free_taste`, { method: "POST", headers: svcH, body: JSON.stringify(b) });
+    let r = await count({ p_key: key, p_max: max, p_ip: await netTag(req), p_ip_max: FREE_IP_DAY, p_day_max: FREE_ALL_DAY });
+    if (r.status === 404) {
+      // ملف 20261222_review_hardening.sql ما انشغل للحين: نطبق الحد الكلي باليوم بالدالة القديمة
+      const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+      const all = await count({ p_key: `tasteall:${kind}:${day}`, p_max: FREE_ALL_DAY });
+      if (all.ok && Number(await all.json()) < 0) { console.error("free_taste cap", kind); return "busy"; }
+      r = await count({ p_key: key, p_max: max });
+    }
     if (!r.ok) { console.error("free_taste", r.status); return "busy"; }
     const left = Number(await r.json());
     if (left === -2) { console.error("free_taste cap", kind); return "busy"; }
