@@ -35,7 +35,12 @@ Deno.serve(async (req) => {
     if (tx.revocationDate) return json({ err: "revoked" });
     // لو التطبيق ربط الشراء بحساب (appAccountToken = رقم الحساب)، ما يقدر حساب ثاني ياخذه
     const owner = String(tx.appAccountToken || "").toLowerCase();
-    if (owner && owner !== String(user.id || "").toLowerCase()) return json({ err: "taken" });
+    if (owner && owner !== String(user.id || "").toLowerCase()) {
+      // صاحب الشراء حذف حسابه وفتح واحد جديد: الشراء شراءه (شرط أبل)، فنسمح إذا الحساب القديم ما عاد موجود
+      if (!/^[0-9a-f-]{36}$/.test(owner)) return json({ err: "taken" });
+      const o = await fetch(SB + "/auth/v1/admin/users/" + owner, { headers: { apikey: SERVICE, Authorization: "Bearer " + SERVICE } });
+      if (o.status !== 404) return json({ err: "taken" });
+    }
     // سجل الدفعات والسعر ونوع الاشتراك (للوحة). لو فشل ما يوقف الشراء.
     try { await syncCustomer(id); } catch (e) { console.error("sync", (e as Error).message); }
     // كود خصم مسوّق (offerType 3 = Offer Code): نحفظه على سطر العضوية للعمولة
