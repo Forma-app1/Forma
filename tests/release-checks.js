@@ -64,6 +64,10 @@ module.exports = function releaseChecks() {
     check(`${html} local references exist (${refs.length})`, !missing.length, "missing: " + missing.join(", "));
   }
 
+  // app.json: مفتاح القفل في تطبيق الآيفون. لازم يبقى صحيح، وأي خطأ فيه يغير القفل على كل الناس
+  let aj = null; try { aj = JSON.parse(rd("app.json")); } catch (e) {}
+  check("app.json is valid (lock true/false, days 3 to 30)", !!aj && typeof aj.lock === "boolean" && Number.isInteger(aj.days) && aj.days >= 3 && aj.days <= 30 && Object.keys(aj).length === 2, JSON.stringify(aj));
+
   // 8. warn (not fail) about the gate's free-period deadline
   const fu = (rd("gate.js").match(/FREE_UNTIL=Date\.parse\("([^"]+)"\)/) || [])[1];
   if (fu) { const d = (Date.parse(fu) - Date.now()) / 864e5; if (d < 7) console.log(`  WARN gate.js FREE_UNTIL ${fu} is ${d < 0 ? "past" : "in " + d.toFixed(1) + " days"}`); }
