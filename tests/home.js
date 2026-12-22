@@ -7,8 +7,9 @@ module.exports = async function home() {
   try { ({ chromium } = require("playwright")); } catch (e) { console.log("\n[home] SKIP: playwright not installed"); return; }
   const srv = await serve(), base = "http://127.0.0.1:" + srv.address().port + "/";
   const browser = await chromium.launch();
-  const open = async (path, store) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ar-SA", isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+  const open = async (path, store, userAgent) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ar-SA", isMobile: true, hasTouch: true, serviceWorkers: "block", ...(userAgent ? { userAgent } : {}) });
     const page = await ctx.newPage(); page.errors = []; page.sent = [];
     page.on("pageerror", e => page.errors.push(e.message));
     await page.route(/fonts\.googleapis|fonts\.gstatic|jsdelivr/, r => r.abort());
@@ -45,6 +46,19 @@ module.exports = async function home() {
     check("opened the site before but never signed up: sees home.html", t.at() === "/home.html", t.at()); await t.ctx.close();
     t = await open("?go=food");
     check("notification links stay in the app", t.at() === "/?go=food" || t.at() === "/", t.at()); await t.ctx.close();
+    // آيفون: «عندي حساب» لازم يوصل لتسجيل الدخول، مو لخطوات التثبيت القديمة
+    t = await open("", null, IPHONE);
+    check("iPhone: new visitor lands on home.html", t.at() === "/home.html", t.at());
+    await t.page.click(".acc"); await t.page.waitForTimeout(600);
+    check("iPhone: «عندي حساب» offers the App Store app, no install steps", !!(await t.page.$('.ins-app a[href*="id6840184385"]')) && !(await t.page.$(".ins-steps")));
+    await t.page.click("#instSkip"); await t.page.waitForTimeout(500);
+    check("iPhone: login opens in one tap", await t.page.isVisible(".fg #faMail"));
+    check("iPhone: login also links to the app", await t.page.isVisible(".fg .fg-app"));
+    await t.page.goto(base); await t.page.waitForTimeout(500);
+    check("iPhone: next visit goes straight to login", await t.page.isVisible(".fg #faMail"));
+    check("iPhone: no page errors", !t.page.errors.length, t.page.errors.join(" | ")); await t.ctx.close();
+    t = await open("?app=1", null, IPHONE.replace("18_6", "17_5").replace("26.0", "17.5"));
+    check("old iPhone (iOS 17) still gets the browser install", !!(await t.page.$(".ins-steps")) && !(await t.page.$(".ins-app"))); await t.ctx.close();
     t = await open("#access_token=x&refresh_token=y");
     check("sign-in return is not redirected", !/home/.test(t.at()), t.at()); await t.ctx.close();
   } finally { await browser.close(); srv.close(); }

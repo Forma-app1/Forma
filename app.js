@@ -116,7 +116,7 @@ function saveLocal(){if(!PF.saveJSON(STORE,S))toast("ما قدرنا نحفظ. �
 function save(){S._ts=Date.now();saveLocal();if(CL)CL.sync.changed();pingUsage()}
 const day=k=>(S.days[k]=S.days[k]||{food:[],weight:null});
 /* عداد الاستخدام: يرسل مرة باليوم، ويتحدث لو سجّل أكل أو تمرين. النسخة الخاصة ما ترسل */
-const VER="5.0.8";
+const VER="5.0.9";
 function pingUsage(){
   if(!CL||!CL.ping||CFG.store)return;
   try{if(navigator.onLine===false)return;
@@ -251,7 +251,10 @@ const instSet=k=>{try{localStorage.setItem("forma-inst-"+k,String(Date.now()))}c
 /* النسخة العامة: اللي ما فعّل يثبت التطبيق أول، والكود يكتبه داخل التطبيق (مو في سفاري) */
 /* النسخة العامة فقط فيها gate.js (يعرّف FORMA_TRIAL) */
 const mustInstall=()=>!!window.FORMA_TRIAL&&window.FORMA_TRIAL.left()!==null;
-const needGate=()=>{const k=instKind();return !!k&&(k!=="prompt"||isAndroid)&&(!instGet("skip")||mustInstall())};
+/* آيفون يشغّل تطبيق App Store (iOS 18 وأحدث): ما نطلب منه يثبت من المتصفح. نعرض التطبيق، ويقدر يكمل ويسجل دخول هنا */
+const iosVer=isIOS?Math.max(+((UA.match(/ OS (\d+)_/)||[])[1]||0),+((UA.match(/Version\/(\d+)/)||[])[1]||0)):0;
+const getApp=()=>iosVer>=18&&!isStandalone()&&!CFG.store;
+const needGate=()=>{if(getApp())return !instGet("skip");const k=instKind();return !!k&&(k!=="prompt"||isAndroid)&&(!instGet("skip")||mustInstall())};
 const IIC={
   share:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>`,
   plus:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`,
@@ -300,7 +303,17 @@ function insArrow(k){
   const down=pos[0]==="b";
   return `<div class="ins-arrow ${pos}" aria-hidden="true"><span>${k==="inapp"?"افتح من هنا":"ابدأ من هنا"}</span><svg viewBox="0 0 24 24">${down?'<path d="M12 4v15M6 13l6 6 6-6"/>':'<path d="M12 20V5M6 11l6-6 6 6"/>'}</svg></div>`;
 }
+function vGetApp(){
+  return `<div class="ins ins-app">
+    <img class="ins-shot" src="brand/shots/today.webp" alt="" width="457" height="992">
+    <h1>فورما صار تطبيق</h1>
+    <div class="sub">${mustInstall()?"عندك حساب؟ ادخل التطبيق بنفس إيميلك، وبياناتك وعضويتك تنتقل معك.":"أسرع من المتصفح، وتدخله بنفس إيميلك."}</div>
+    <a class="btn primary wide" href="${IOS_URL}" target="_blank" rel="noopener">حمّله من App Store</a>
+    <button type="button" class="ghost wide" id="instSkip">${mustInstall()?"سجّل دخولك من المتصفح":"أكمل في المتصفح"}</button>
+  </div>`;
+}
 function vInstall(){
+  if(getApp())return vGetApp();
   const k=instKind(),ico=(document.querySelector('link[rel="apple-touch-icon"]')||{}).href||"apple-touch-icon.png";
   const T=window.FORMA_TRIAL,l=T&&T.left();
   return `<div class="ins">
