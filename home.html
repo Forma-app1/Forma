@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فورما: كُل، والحساب علينا</title>
+<meta name="description" content="اكتب أكلك بكلامك، ونحسب لك السعرات والبروتين. ومعه جدول تمرينك. تطبيق فورما للآيفون.">
+<meta name="theme-color" content="#113440">
+<meta name="apple-itunes-app" content="app-id=6840184385">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FORMA">
+<meta property="og:title" content="فورما: كُل، والحساب علينا">
+<meta property="og:description" content="اكتب أكلك بكلامك، ونحسب لك السعرات والبروتين. ومعه جدول تمرينك.">
+<meta property="og:image" content="https://forma-app1.github.io/Forma/brand/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://forma-app1.github.io/Forma/home.html">
+<link rel="icon" href="brand/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&display=swap">
+<style>
+/* صفحة تعريف فورما. الفكرة: «الحساب علينا» = فاتورة سعرات حية. كل شي حولها هادي */
+:root{
+  --navy-hi:#225C68;--navy:#113440;--navy-lo:#0B1F28;
+  --mint:#5AD9C8;--mint-ink:#0F6E62;--on-mint:#06231F;
+  --paper:#F6F2EC;--ink:#0E2530;--ink-2:#4A626B;--rule:#CFC9BE;
+  --text:#F4F7F5;--text-2:#B4C9CD;
+  --prot:#0E8F79;--carb:#A86500;--fat:#C22F55;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--navy-lo);color:var(--text);font-family:"Alexandria",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.75}
+a{color:inherit}
+.in{width:min(1080px,100%);margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+h1,h2,p,ul{margin:0}
+h1,h2{font-weight:800;line-height:1.3;text-wrap:balance}
+
+.top{background:linear-gradient(200deg,var(--navy-hi),var(--navy) 46%,var(--navy-lo))}
+header{display:flex;align-items:center;justify-content:space-between;padding-block:max(14px,env(safe-area-inset-top,0px)) 6px}
+.logo{direction:ltr;display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.2em;font-size:15px}
+.logo svg{width:27px;height:auto;color:var(--mint)}
+.acc{display:flex;align-items:center;min-height:44px;padding-inline:6px;font-size:14.5px;font-weight:600;color:var(--text-2);text-decoration:none}
+.acc:hover{color:var(--text)}
+
+.hero{display:flex;flex-direction:column;gap:22px;padding-block:12px 48px}
+.hero>*{min-width:0}
+h1{font-size:clamp(36px,11.4vw,64px);line-height:1.22}
+.lead{text-wrap:balance;color:var(--text-2);font-size:17px;margin-top:10px;max-width:30em}
+form{margin-top:18px;display:flex;gap:8px;background:rgba(255,255,255,.08);border-radius:18px;padding:6px}
+form:focus-within{outline:2px solid var(--mint);outline-offset:2px}
+input{flex:1;min-width:0;height:48px;border:0;background:none;color:var(--text);font:600 17px/1 "Alexandria",system-ui,sans-serif;padding-inline:12px;outline:0}
+input::placeholder{color:#8FA9AF}
+button{font-family:inherit;cursor:pointer}
+form button{flex:none;height:48px;padding-inline:20px;border:0;border-radius:13px;background:var(--mint);color:var(--on-mint);font-weight:700;font-size:16px}
+.try{display:flex;gap:8px;margin-top:10px;margin-inline:-20px;padding:2px 20px;overflow-x:auto;scrollbar-width:none}
+.try::-webkit-scrollbar{display:none}
+.try button{flex:none;min-height:44px;padding:6px 14px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:none;color:var(--text);font-size:14.5px}
+.try button:hover{border-color:var(--mint)}
+
+/* الفاتورة */
+.bill{background:var(--paper);color:var(--ink);padding:20px 20px 30px;width:100%;max-width:430px;margin-inline:auto;align-self:start;
+  --z:11px;-webkit-mask:conic-gradient(from -45deg at 50% 100%,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/calc(2*var(--z)) var(--z) repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--z)) no-repeat;
+  mask:conic-gradient(from -45deg at 50% 100%,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/calc(2*var(--z)) var(--z) repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--z)) no-repeat;
+  -webkit-mask-position:bottom,top;mask-position:bottom,top}
+.bill h2{font-size:17px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.bill ul{list-style:none;padding:8px 0}
+.bill li{display:flex;align-items:baseline;gap:8px;padding-block:7px}
+.bill li b{font-weight:600}
+.bill li small{color:var(--ink-2);font-size:13px;white-space:nowrap}
+.bill li i{flex:1;min-width:14px;border-bottom:2px dotted var(--rule);transform:translateY(-4px)}
+.bill li span{font-weight:700;font-variant-numeric:tabular-nums}
+.bill .miss{display:block;color:var(--ink-2);font-size:14.5px}
+.sum{display:flex;align-items:baseline;justify-content:space-between;border-top:2px solid var(--ink);padding-top:10px;font-weight:700}
+.sum strong{font-size:44px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.sum strong small{font-size:15px;font-weight:600;margin-inline-start:6px}
+.mac{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;font-size:14px;color:var(--ink-2)}
+.mac b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.mac div:nth-child(1) b{color:var(--prot)}.mac div:nth-child(2) b{color:var(--carb)}.mac div:nth-child(3) b{color:var(--fat)}
+
+.get{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:10px 26px;border-radius:18px;background:var(--mint);color:var(--on-mint);font-weight:800;font-size:18px;text-decoration:none}
+.get:hover{background:#74E4D5}
+.under{color:var(--text-2);font-size:14px;margin-top:-10px;text-align:center}
+.cta{max-width:430px;width:100%;margin-inline:auto}
+/* الزر يبقى تحت الإصبع لين توصل له */
+.hero .cta{position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2}
+.hero .cta .get{box-shadow:0 0 0 6px var(--navy-lo)}
+
+section{padding-block:52px}
+section h2{font-size:clamp(25px,6.4vw,36px)}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:22px;padding-block:4px 16px;padding-inline:max(20px,calc((100vw - 1080px)/2 + 20px));scrollbar-width:none}
+.shots::-webkit-scrollbar{display:none}
+.shots img{flex:none;width:min(66vw,250px);height:auto;border-radius:26px;scroll-snap-align:center;border:1px solid rgba(255,255,255,.14)}
+
+.say{background:var(--paper);color:var(--ink)}
+.say .two{display:grid;gap:26px;margin-top:22px}
+blockquote{margin:0;font-size:19px;line-height:1.8;font-weight:600}
+blockquote footer{font-size:14px;font-weight:400;color:var(--ink-2);margin-top:4px}
+
+details{border-bottom:1px solid rgba(255,255,255,.16)}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;font-weight:700;font-size:17px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:10px;height:10px;border:solid var(--mint);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-3px,-3px);transition:transform .2s}
+details[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+details p a{font-weight:600}
+details p{padding-bottom:18px;color:var(--text-2);max-width:40em}
+.faq{margin-top:14px;max-width:720px}
+.end{text-align:center;padding-block:14px 60px}
+.end h2{margin-bottom:18px}
+.foot{border-top:1px solid rgba(255,255,255,.12);padding-block:14px max(22px,env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--text-2)}
+.foot a{display:flex;align-items:center;min-height:44px}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:8px}
+.say :focus-visible{outline-color:var(--mint-ink)}
+input:focus-visible{outline:0}
+
+/* شاشة قصيرة: ما نغطي المجموع بالزر */
+@media (max-height:640px){.hero .cta{position:static}.hero .cta .get{box-shadow:none}}
+@media (min-width:820px){
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;grid-template-rows:auto auto 1fr;column-gap:64px;row-gap:22px;padding-block:44px 84px;align-items:start}
+  .hero .cta{position:static;grid-column:1;grid-row:2;margin-inline:0;justify-self:start}
+  .hero .cta .get{box-shadow:none}
+  .hero .under{grid-column:1;grid-row:3;text-align:start}
+  .bill{grid-column:2;grid-row:1/4}
+  .try{margin-inline:0;padding-inline:0;flex-wrap:wrap}
+  .say .two{grid-template-columns:repeat(2,1fr);gap:48px}
+  section{padding-block:80px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <header>
+    <div class="logo" aria-label="FORMA"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 69.8"><path fill="currentColor" d="M26.8 21.2 L26.5 21.1 L26.6 20.9 L27.0 20.4 L28.5 17.2 L29.0 16.6 L29.5 15.5 L30.1 14.9 L30.3 14.5 L30.5 14.5 L30.6 14.8 L30.8 14.7 L30.8 14.5 L30.5 14.3 L30.6 13.8 L30.8 13.5 L30.9 13.1 L31.5 12.5 L32.6 10.0 L33.2 9.4 L33.3 9.0 L33.9 8.4 L34.1 7.9 L36.7 5.2 L37.2 5.0 L37.8 4.5 L38.3 4.3 L38.9 3.8 L40.0 3.3 L40.7 2.7 L41.3 2.6 L42.4 2.0 L43.0 1.9 L43.4 1.7 L44.4 1.6 L44.9 1.3 L46.0 1.3 L46.5 1.0 L46.9 0.9 L98.1 0.9 L98.5 1.0 L98.7 1.1 L98.5 1.8 L97.6 3.5 L97.4 3.9 L96.9 4.5 L95.7 7.0 L95.2 7.6 L94.0 10.1 L93.5 10.7 L93.3 11.2 L92.5 12.0 L92.2 12.6 L90.2 14.6 L89.7 14.8 L88.9 15.6 L88.4 15.8 L87.8 16.3 L87.3 16.5 L86.7 17.0 L86.3 17.2 L85.3 17.7 L84.7 17.8 L84.2 18.1 L83.6 18.2 L83.2 18.4 L82.6 18.5 L82.2 18.8 L80.6 18.8 L80.1 19.1 L79.8 19.2 L32.0 19.2 L31.7 19.2 L31.3 19.5 L30.7 19.5 L30.3 19.8 L29.3 19.9 L29.0 20.1 L26.8 21.2Z M14.5 44.9 L14.1 44.9 L14.0 44.5 L15.0 42.7 L15.1 42.3 L15.7 41.7 L16.5 39.9 L17.0 39.3 L17.5 38.2 L18.0 37.6 L18.9 35.8 L19.4 35.2 L19.6 34.7 L20.1 34.1 L20.3 33.6 L21.1 32.8 L21.4 32.3 L24.8 28.9 L25.2 28.7 L25.8 28.2 L29.0 26.6 L29.3 26.4 L29.7 26.3 L30.0 26.1 L30.6 26.0 L31.1 25.7 L31.9 25.7 L32.6 25.3 L34.7 25.3 L35.2 25.0 L35.5 25.0 L75.6 25.0 L76.0 25.0 L76.3 25.2 L76.8 25.0 L77.1 25.1 L77.1 25.3 L76.6 25.8 L76.5 26.2 L76.3 26.5 L75.4 28.4 L75.0 28.7 L74.8 28.6 L74.7 28.3 L74.5 28.4 L74.5 28.6 L74.8 28.8 L74.8 29.2 L74.4 30.0 L73.8 30.5 L73.8 31.0 L72.8 32.7 L72.7 33.1 L72.2 33.7 L71.7 34.8 L71.1 35.4 L70.9 35.9 L70.1 36.7 L69.9 37.3 L68.6 38.6 L68.0 38.9 L66.9 40.0 L66.4 40.2 L65.8 40.7 L65.3 40.9 L63.6 41.8 L63.0 41.9 L61.9 42.5 L61.0 42.6 L60.4 42.9 L59.3 42.9 L58.8 43.2 L58.5 43.2 L19.9 43.2 L19.2 43.5 L17.7 43.5 L17.2 43.9 L16.6 43.9 L16.2 44.2 L15.6 44.3 L14.5 44.9Z M2.1 68.3 L1.3 68.3 L1.3 68.0 L1.4 67.7 L1.9 67.1 L2.4 66.0 L2.9 65.4 L3.4 64.3 L4.0 63.7 L5.1 61.2 L5.7 60.6 L6.2 59.5 L6.7 58.9 L6.9 58.5 L7.4 57.9 L7.6 57.4 L12.0 53.0 L12.5 52.8 L13.1 52.2 L13.5 52.1 L13.8 51.9 L14.2 51.7 L16.6 50.5 L17.2 50.4 L17.7 50.1 L18.6 50.0 L19.1 49.8 L20.0 49.7 L20.4 49.4 L20.7 49.4 L48.6 49.4 L49.7 49.4 L49.9 49.5 L49.8 49.8 L49.4 50.1 L49.4 50.6 L48.8 51.6 L48.6 52.0 L48.1 52.6 L47.9 53.1 L47.4 53.6 L46.9 54.8 L46.4 55.4 L45.2 57.9 L44.7 58.5 L44.5 58.9 L44.0 59.5 L43.8 60.0 L40.1 63.7 L39.6 63.9 L39.0 64.4 L38.5 64.6 L36.1 65.9 L35.5 65.9 L35.1 66.2 L34.5 66.3 L34.1 66.5 L33.5 66.6 L33.0 66.9 L31.1 66.9 L30.5 67.3 L5.5 67.3 L5.3 67.3 L4.8 67.6 L3.9 67.6 L3.4 67.9 L2.5 68.0 L2.1 68.3Z"/></svg><span>FORMA</span></div>
+    <a class="acc" href="./?app=1" data-ev="home_account">عندي حساب</a>
+  </header>
+  <main class="hero">
+    <div>
+      <h1>كُل،<br>والحساب علينا</h1>
+      <p class="lead">اكتب أكلك بكلامك، ونحسب لك السعرات والبروتين.</p>
+      <form id="f">
+        <input id="q" type="text" value="صحن كبسة دجاج ولبن" placeholder="وش أكلت اليوم؟" aria-label="اكتب وش أكلت" autocomplete="off" enterkeyhint="done" maxlength="120">
+        <button type="submit">احسبها</button>
+      </form>
+      <div class="try" id="try" aria-label="أمثلة جاهزة">
+        <button type="button">ماك تشيكن وبطاطس صغير</button>
+        <button type="button">بيضتين وخبز بر</button>
+        <button type="button">صحن سليق</button>
+      </div>
+    </div>
+    <div class="bill" aria-live="polite" aria-labelledby="bt">
+      <h2 id="bt">حساب وجبتك</h2>
+      <ul id="li">
+        <li><b>كبسة دجاج</b><small>350 جم</small><i></i><span>655</span></li>
+        <li><b>لبن</b><small>240 جم</small><i></i><span>144</span></li>
+      </ul>
+      <div class="sum"><span>المجموع</span><strong><span id="k">799</span><small>سعرة</small></strong></div>
+      <div class="mac"><div><b id="p">37</b>جم بروتين</div><div><b id="c">98</b>جم كارب</div><div><b id="fa">27</b>جم دهون</div></div>
+    </div>
+    <div class="cta">
+      <a class="get" href="https://apps.apple.com/sa/app/id6840184385" data-ev="home_store" data-at="hero">حمّله من App Store</a>
+    </div>
+    <p class="under">مجاني على الآيفون</p>
+  </main>
+</div></div>
+
+<section aria-labelledby="s1">
+  <div class="in"><h2 id="s1">داخل التطبيق</h2></div>
+  <div class="shots" tabindex="0" aria-label="صور من التطبيق">
+    <img src="brand/shots/today.webp" width="457" height="992" alt="صفحة اليوم: كم باقي لك من سعراتك وبروتينك" loading="lazy">
+    <img src="brand/shots/coach.webp" width="457" height="992" alt="مدرب فورما يقترح وجبة تناسب الباقي من يومك" loading="lazy">
+    <img src="brand/shots/train.webp" width="457" height="992" alt="جداول تمرين جاهزة تختار منها" loading="lazy">
+    <img src="brand/shots/share.webp" width="457" height="992" alt="بطاقة سعرات وجبتك تشاركها في الستوري" loading="lazy">
+  </div>
+</section>
+
+<section class="say" aria-labelledby="s2"><div class="in">
+  <h2 id="s2">وش قالوا في App Store</h2>
+  <div class="two">
+    <blockquote>«تطبيق متكامل و انتاج سعودي احترافي و مميز»<footer>MrAftrar727</footer></blockquote>
+    <blockquote>«تصميم البرنامج سهل و مريح للعين»<footer>عبدالله الطامي</footer></blockquote>
+  </div>
+</div></section>
+
+<section aria-labelledby="s3"><div class="in">
+  <h2 id="s3">قبل ما تحمّله</h2>
+  <div class="faq">
+    <details><summary>مجاني؟</summary><p>التطبيق مجاني، وتقدر تسجل أكلك وتمرينك بدون ما تدفع. فورما بلس اشتراك اختياري لمن يبي مدرب فورما وتصوير الأكل والسعرات اللي تتعدل على جسمه.</p></details>
+    <details><summary>من وين جبتوا السعرات؟</summary><p>الأكل الشعبي من جداول هيئة الغذاء والدواء السعودية، والمطاعم من مواقعها الرسمية إذا كانت تنشرها. واللي نقدّره نكتب عليه تقديري.</p></details>
+    <details><summary>يشتغل على الأندرويد؟</summary><p>الحين على الآيفون بس (iOS 18 أو أحدث). عندك كود من متجرنا في زد؟ <a href="./?app=1" data-ev="home_account">ادخل من نسخة الويب</a>.</p></details>
+  </div>
+</div></section>
+
+<div class="in">
+  <div class="end">
+    <h2>سجّل أول وجبة الحين</h2>
+    <div class="cta"><a class="get" href="https://apps.apple.com/sa/app/id6840184385" data-ev="home_store" data-at="end">حمّله من App Store</a></div>
+  </div>
+  <footer class="foot"><a href="privacy.html">الخصوصية</a><a href="terms.html">الشروط</a><a href="./?app=1" data-ev="home_account">نسخة الويب</a></footer>
+</div>
+
+<script src="foods.js" defer></script>
+<script src="smart.js" defer></script>
+<script src="home.js" defer></script>
+</body>
+</html>
