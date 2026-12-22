@@ -98,4 +98,5 @@ module.exports = async function smoke() {
   try { for (const v of VARIANTS) await runVariant(browser, base, v); }
   finally { await browser.close(); srv.close(); }
 };
+module.exports.serve = serve;
 if (require.main === module) module.exports().then(() => process.exit(require("./lib").summary().fail ? 1 : 0));
