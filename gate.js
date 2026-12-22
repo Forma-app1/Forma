@@ -31,6 +31,7 @@
   ".fg input.fg-code{direction:ltr;text-align:center;letter-spacing:.08em;font-family:var(--display,system-ui);font-size:18px;text-transform:uppercase}"+
   ".fg .fg-err{color:var(--hot,#C8501F);font-weight:700;font-size:13px;min-height:20px}"+
   ".fg .fg-or{margin-top:6px;font-size:13px;font-weight:700;color:var(--muted,#5E6B66)}"+
+  ".fg a.fg-app{display:flex;align-items:center;justify-content:center;min-height:44px;font-weight:800;color:var(--accent-ink,#0A5C44)}"+
   ".fg a.fg-buy{display:block;padding:15px;border-radius:16px;text-decoration:none;font-weight:800;text-align:center}";
   var box=null,cssDone=false;
 
@@ -40,7 +41,8 @@
       d.innerHTML='<div class="fg-in"><div class="fg-wm">FORMA</div><h1>'+(exp?"سجّل دخولك":"هلا بك في فورما")+'</h1><p>'+
         (exp?"حسابك يحفظ بياناتك ويفتحها لك من أي جهاز.":"جرّبه مجانا، وسجّل دخولك عشان تنحفظ بياناتك.")+'</p>'+
         (exp?"":'<button class="primary wide" type="button" id="fgTrial">ابدأ التجربة المجانية</button><div class="fg-or">أو سجّل دخول</div>')+
-        '<div id="fgLogin"></div><p>اشتريت من زد؟ سجّل دخول، بعدها تدخل كود الشراء مرة وحدة.</p></div>';
+        '<div id="fgLogin"></div><p>اشتريت من زد؟ سجّل دخول، بعدها تدخل كود الشراء مرة وحدة.</p>'+
+        (/iPhone/.test(navigator.userAgent)&&navigator.standalone!==true&&!PRIV?'<a class="fg-app" href="https://apps.apple.com/sa/app/id6840184385" target="_blank" rel="noopener">أو حمّل التطبيق من App Store</a>':'')+'</div>';
       if(AU)AU.mountLogin(d.querySelector("#fgLogin"));
       var tb=d.querySelector("#fgTrial");
       if(tb)tb.addEventListener("click",function(){set(TRIAL,String(Date.now()));gone();window.dispatchEvent(new Event("forma:trial"));
