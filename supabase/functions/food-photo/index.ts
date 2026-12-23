@@ -279,6 +279,10 @@ export function agreeItems(a: CItem[], b: CItem[]): boolean {
   return Math.abs(x.k - y.k) <= 0.15 * Math.max(x.k, y.k) && Math.abs(x.p - y.p) <= Math.max(5, 0.25 * Math.max(x.p, y.p));
 }
 
+// حجم الصورة بعد الترميز. كان 2 مليون، والتطبيق (1.0 إلى 1.7) يرسل الصورة بدقة الشاشة (3072 بكسل)،
+// فالصور الواضحة كانت تنرفض بـ «bad»: 21 مرة بعشرة أيام. من 1.8 التطبيق يرسلها 1024 بكسل.
+const MAX_IMAGE = 8_000_000;
+
 Deno.serve(async (req) => {
   const h = cors(req);
   // الباقي من التجربة المجانية يرجع مع الرد (free_left) عشان التطبيق يعرضه
@@ -303,7 +307,7 @@ Deno.serve(async (req) => {
     if (!byAccount || !Array.isArray(body?.messages) || body.messages.length === 0 || body.messages.length > 20) return json({ error: "bad" }, 400);
   } else if (mode === "text") {
     if (!byAccount || typeof body?.text !== "string" || !body.text.trim() || body.text.length > 300) return json({ error: "bad" }, 400);
-  } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > 2_000_000) {
+  } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > MAX_IMAGE) {
     return json({ error: "bad" }, 400);
   }
 
