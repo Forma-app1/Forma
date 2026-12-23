@@ -18,6 +18,8 @@ const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "15");
 // 1.7: تجربة مجانية لغير المشتركين: 3 صور و3 رسائل للمدرب (مدى الحياة لكل جهاز)
 const FREE_PHOTOS = Number(Deno.env.get("FORMA_FREE_PHOTOS") || "3");
 const FREE_COACH = Number(Deno.env.get("FORMA_FREE_COACH") || "3");
+// 1.8: فهم الكتابة لغير المسجل (التطبيق صار يبدأ بدون حساب). النص رخيص، فالعدد أكبر من الصور
+const FREE_TEXT = Number(Deno.env.get("FORMA_FREE_TEXT") || "25");
 // رقم الجهاز يجي من الطلب نفسه، فأي سكربت يقدر يغيّره. عشان كذا فوقه حد لكل شبكة وحد كلي باليوم (لكل نوع).
 // حد الشبكة واسع لأن مشتركين كثير يطلعون من نفس عنوان شركة الاتصالات.
 const FREE_IP_DAY = Number(Deno.env.get("FORMA_FREE_IP_DAY") || "60");
@@ -279,6 +281,10 @@ export function agreeItems(a: CItem[], b: CItem[]): boolean {
   return Math.abs(x.k - y.k) <= 0.15 * Math.max(x.k, y.k) && Math.abs(x.p - y.p) <= Math.max(5, 0.25 * Math.max(x.p, y.p));
 }
 
+// حجم الصورة بعد الترميز. كان 2 مليون، والتطبيق (1.0 إلى 1.7) يرسل الصورة بدقة الشاشة (3072 بكسل)،
+// فالصور الواضحة كانت تنرفض بـ «bad»: 22 مرة بعشرة أيام. من 1.8 التطبيق يرسلها 1024 بكسل.
+const MAX_IMAGE = 8_000_000;
+
 Deno.serve(async (req) => {
   const h = cors(req);
   // الباقي من التجربة المجانية يرجع مع الرد (free_left) عشان التطبيق يعرضه
@@ -303,7 +309,7 @@ Deno.serve(async (req) => {
     if (!byAccount || !Array.isArray(body?.messages) || body.messages.length === 0 || body.messages.length > 20) return json({ error: "bad" }, 400);
   } else if (mode === "text") {
     if (!byAccount || typeof body?.text !== "string" || !body.text.trim() || body.text.length > 300) return json({ error: "bad" }, 400);
-  } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > 2_000_000) {
+  } else if ((!byAccount && typeof device !== "string") || typeof image !== "string" || image.length < 100 || image.length > MAX_IMAGE) {
     return json({ error: "bad" }, 400);
   }
 
@@ -316,7 +322,7 @@ Deno.serve(async (req) => {
   let userId: string | null = null;
   // جهاز التطبيق: للتجربة المجانية (حتى لو ما سجل دخول)
   const dev = byAccount && typeof device === "string" && /^[A-Za-z0-9-]{8,64}$/.test(device) ? device : "";
-  const tasteable = (mode === "photo" || mode === "coach") && dev !== "";
+  const tasteable = (mode === "photo" || mode === "coach" || mode === "text") && dev !== "";
   if (byAccount) {
     const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: req.headers.get("authorization") || "" } });
     if (u.ok) userId = (await u.json()).id;
@@ -397,6 +403,10 @@ Deno.serve(async (req) => {
     if (ok === "ok") { if (byAccount) counted = { p_key: "acc:" + userId, p_free: false }; }
     else if (ok === "nolic" && tasteable) ok = await taste("photo", FREE_PHOTOS);
     if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" || ok === "busy" ? 429 : ok === "nolic" ? 403 : ok === "freeout" ? 402 : 500);
+  } else if (mode === "text" && !userId) {
+    // بدون حساب: عدد محدود لكل جهاز، ونفس حدود الشبكة واليوم حقت التجربة المجانية
+    const ok = await taste("text", FREE_TEXT);
+    if (ok !== "ok") return json({ error: ok }, ok === "busy" ? 429 : 402);
   } else {
     // حد يومي للنص عشان ما يستهلك أحد الرصيد. إذا الدالة مو موجودة بعد نكمل عادي
     const gate = await fetch(`${SB}/rest/v1/rpc/acc_text_allow`, {
