@@ -83,6 +83,17 @@ button.ghost{background:transparent;color:var(--mute);border:1px solid var(--lin
 .alert{display:flex;align-items:center;justify-content:space-between;gap:12px}
 button.nbtn{width:auto;min-height:44px;flex:none}
 button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--deep)}
+.k.neg b{color:var(--red)}.k.pos b{color:var(--mint)}
+.ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.ln:last-child{border-bottom:0}
+.ln small{display:block;color:var(--mute);font-size:12px}.ln b{font-variant-numeric:tabular-nums;white-space:nowrap}.ln.tot{font-weight:700}
+.aform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.aform label{font-size:13px;color:var(--mute)}.aform .w2{grid-column:1/-1}
+.aform input,select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:10px 12px;margin:4px 0 0;font:inherit;font-size:16px;direction:rtl;text-align:right}
+select:focus{outline:2px solid var(--mint);outline-offset:2px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--line)}.erow:last-child{border-bottom:0}
+.erow b{font-size:15px}.erow .a{font-weight:700;font-variant-numeric:tabular-nums}.erow small{color:var(--mute);font-size:12px;grid-column:1/-1}
+.erow .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.erow .acts button{min-height:44px;font-size:13px;padding:0 14px;width:auto}
+button.ghost.del{color:var(--red)}
+h3{font-size:15px;margin:18px 0 6px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:start}.stack td:empty{display:none}.stack td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mute)}}
 @media(prefers-reduced-motion:no-preference){.k{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -116,6 +127,55 @@ button.nbtn.on{background:transparent;color:var(--mint);border:1px solid var(--d
 
     <section>
       <div class="panel alert"><div><b>تنبيه الشراء</b><p class="hint" id="nmsg" style="margin:2px 0 0">يوصلك إشعار على جوالك أول ما أحد يشتري.</p></div><button id="nbtn" class="nbtn">فعّل</button></div>
+    </section>
+
+    <section id="acct" hidden>
+      <h2>المحاسبة</h2>
+      <p class="hint">المبيعات تنزل لحالها من أبل. المصاريف والفلوس اللي توصل تسجلها هنا.</p>
+      <div class="kpis" id="akpi"></div>
+      <p class="focus" id="awarn" hidden></p>
+
+      <h3>كيف طلع الربح</h3>
+      <div class="panel" id="acalc"></div>
+
+      <h3 id="apayh">التحويل الجاي من أبل</h3>
+      <div class="panel" id="apay"></div>
+
+      <h3>سجّل مصروف</h3>
+      <form class="panel aform" id="af">
+        <label class="w2">وش المصروف؟<input id="afi" maxlength="120" required placeholder="إعلان تيك توك"></label>
+        <label>المبلغ بالريال<input id="afa" inputmode="decimal" required placeholder="100"></label>
+        <label>التاريخ<input id="afd" type="date" required></label>
+        <label>مين دفع؟<select id="afb"></select></label>
+        <label>النوع<select id="afk"><option value="marketing">تسويق</option><option value="ai">ذكاء اصطناعي</option><option value="platform">منصات</option><option value="gov">رسوم حكومية</option><option value="other">غيره</option></select></label>
+        <label class="w2">يرجع لصاحبه قبل القسمة؟<select id="afx"><option value="yes">نعم</option><option value="capital">لا، رأس مال</option><option value="open">ما اتفقنا للحين</option></select></label>
+        <button class="w2">أضف المصروف</button>
+        <p class="msg w2" id="afm" style="margin:0" role="status"></p>
+      </form>
+
+      <h3>سجّل فلوس وصلت البنك</h3>
+      <form class="panel aform" id="ar">
+        <label class="w2">من وين؟<select id="arw"></select></label>
+        <label class="w2">المبلغ اللي وصل بالريال<input id="ara" inputmode="decimal" placeholder="اكتب المبلغ مثل ما ظهر في البنك"></label>
+        <button class="w2">سجّلها</button>
+        <p class="msg w2" id="arm" style="margin:0" role="status"></p>
+      </form>
+
+      <h3>المصاريف <small id="aecount" style="color:var(--mute);font-weight:400"></small></h3>
+      <div class="panel" id="aexp"></div>
+
+      <h3>حساب المسوّقين</h3>
+      <div class="panel" id="amk"></div>
+      <form class="panel aform" id="am" style="margin-top:10px">
+        <label class="w2">عدّل مسوّق<select id="amw"></select></label>
+        <label>نسبته %<input id="amp" inputmode="decimal" placeholder="10"></label>
+        <label>دفعنا له كم؟<input id="amd" inputmode="decimal" placeholder="0"></label>
+        <button class="w2">احفظ</button>
+        <p class="msg w2" id="amm" style="margin:0" role="status"></p>
+      </form>
+
+      <h3>شهر بشهر</h3>
+      <div class="panel scroll"><table><thead><tr><th>الشهر</th><th class="n">بيعات</th><th class="n">الصافي</th><th class="n">مصاريف</th><th class="n">الربح</th></tr></thead><tbody id="amon"></tbody></table></div>
     </section>
 
     <section>
@@ -268,6 +328,7 @@ async function load(){
   render(d);
   loadCeo(t);
   loadBiz(t);
+  loadAcct(t);
   loadFoods(t);
   loadUsers(t);
   pushState();
@@ -434,6 +495,84 @@ function renderBiz(b){
   revData=b.rev_days||[]; drawRev();
   lastBiz=b; drawCeo();
 }
+/* ===== المحاسبة (admin_acct) ===== */
+let acct=null;
+const rpc=async(name,body)=>{const t=await token(); if(!t){showLogin();throw new Error("no session")}
+  const r=await fetch(`${URL_}/rest/v1/rpc/${name}`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  const j=await r.json(); if(!r.ok||!j||j.err||j.code) throw new Error(j&&j.err==="bad"?"تأكد من المبلغ والتاريخ.":"ما انحفظ. جرّب مرة ثانية."); return j};
+// المبلغ: يقبل الأرقام العربية والفاصلة
+const toNum=v=>{const x=String(v||"").trim().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/[,،٬\s]/g,"");return /^\d+(\.\d+)?$/.test(x)?+x:NaN};
+const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Riyadh"});
+const dlong=s=>s?new Date(s+"T12:00:00Z").toLocaleDateString(LOC,{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"}):"";
+const mlong=s=>new Date(s+"-15T12:00:00Z").toLocaleDateString(LOC,{timeZone:"UTC",month:"long",year:"numeric"});
+const addDays=(s,n)=>{const d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const DED={yes:"يرجع لصاحبه",capital:"رأس مال",open:"ما اتفقنا للحين"}, KND={platform:"منصات",ai:"ذكاء اصطناعي",marketing:"تسويق",gov:"رسوم حكومية",other:"غيره"};
+const neg=n=>+n<0?`-${sar2(Math.abs(n))}`:sar2(n);
+const ln=(l,v,h,tot)=>`<div class="ln${tot?" tot":""}"><span>${esc(l)}${h?`<small>${esc(h)}</small>`:""}</span><b class="num">${esc(neg(v))}</b></div>`;
+const who=b=>b==="p1"?acct.p1_name:b==="p2"?acct.p2_name:"من الإيرادات";
+const fillSel=(el,opts)=>{const v=el.value,h=opts.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("");if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;if(opts.some(o=>String(o[0])===v))el.value=v}};
+async function loadAcct(t){
+  t=t||await token(); if(!t) return;
+  try{const r=await fetch(`${URL_}/rest/v1/rpc/admin_acct`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
+    const a=await r.json(); if(!a||a.err||a.code) return; acct=a; drawAcct();
+  }catch(e){}
+}
+function drawAcct(){
+  const a=acct, pr=+a.profit, got=(+a.apple_in)+(+a.income);
+  const K=[[pr<0?"الخسارة للحين":"الربح",neg(pr),"بالريال، بعد كل المصاريف",pr<0?"neg":"pos"],
+    ["وصل البنك",sar2(got),"من أبل وغيرها"],
+    ["بالطريق من أبل",sar2(a.way),"صافي مبيعات ما تحولت"],
+    ["معلّق",sar2(a.pending),"ما ينحسب ربح لين يوصل"]];
+  $("akpi").innerHTML=K.map(([l,v,s,c])=>`<div class="k${c?" "+c:""}"><span>${esc(l)}</span><b class="num">${esc(v)}</b><small>${esc(s)}</small></div>`).join("");
+  const w=[]; if(a.no_fx) w.push(`${fmt(a.no_fx)} دفعة بعملة ما نعرف سعرها، وما انحسبت.`); if(a.refunds) w.push(`${fmt(a.refunds)} استرجاع، وانشالت من الحساب.`);
+  $("awarn").hidden=!w.length; $("awarn").textContent=w.join(" ");
+  $("acalc").innerHTML=ln("دفعها العملاء في أبل",a.gross,`${fmt(a.sales)} بيعة`)+ln("راح لأبل والضريبة",a.net-a.gross)+ln("الصافي لنا",a.net,"",1)
+    +(+a.income?ln("دخل ثاني وصل",a.income):"")+ln("عمولة المسوّقين",-a.comm)+ln("المصاريف",-a.expenses)+ln(pr<0?"الخسارة":"الربح",pr,"",1);
+  const ps=a.payouts||[], p=ps.find(x=>x.received==null)||ps[ps.length-1];
+  if(p){
+    const done=p.received!=null;
+    $("apayh").textContent=done?"آخر تحويل من أبل":"التحويل الجاي من أبل";
+    $("apay").innerHTML=ln(done?"وصل":"المتوقع يوصل",done?p.received:p.expected,`مبيعات ${dlong(p.d_from)} إلى ${dlong(p.d_to)} · يوصل تقريبا ${dlong(p.pay_on)}`)
+      +(+p.extra?ln("دخل ثاني وصل",p.extra):"")+ln("عمولة المسوّقين",-p.comm)+ln("مصاريف ترجع لأصحابها",-(+p.back1+ +p.back2+ +p.rev))+ln("الباقي للقسمة",p.left,"",1)
+      +ln(`مجموع اللي ل${a.p1_name}`,p.p1,+p.back1?`منها ${sar2(p.back1)} مصاريفه`:"",1)+ln(`مجموع اللي ل${a.p2_name}`,p.p2,+p.back2?`منها ${sar2(p.back2)} مصاريفه`:"",1)
+      +(+p.carry?ln("عجز يترحل للشهر الجاي",-p.carry):"")
+      +`<p class="hint" style="margin:10px 0 0">عمولة المسوّقين تندفع قبل ${esc(dlong(addDays(p.pay_on,7)))}، والقسمة قبل ${esc(dlong(addDays(p.pay_on,10)))}.${+a.promo_left?` باقي على ${esc(a.p2_name)} للترويج ${esc(sar2(a.promo_left))} ريال.`:""}</p>`;
+  } else $("apay").innerHTML='<div class="empty">ما فيه تحويل قريب</div>';
+  const E=a.expense_rows||[];
+  $("aecount").textContent=`${fmt(E.length)} · ${sar2(a.expenses)} ريال`;
+  $("aexp").innerHTML=E.map(x=>`<div class="erow"><b>${esc(x.item)}</b><span class="a num">${esc(sar2(x.amount))}</span><small>${esc(dlong(x.at))} · دفعها ${esc(who(x.by))} · ${esc(KND[x.kind]||x.kind)} · ${esc(DED[x.deduct]||"")}${x.note?` · ${esc(x.note)}`:""}</small>
+    <div class="acts"><button class="ghost" data-id="${+x.id}" data-a="rc">${x.receipt?"الإيصال موجود ✓":"الإيصال ناقص"}</button>${x.deduct==="open"?`<button class="ghost" data-id="${+x.id}" data-a="ok">اتفقنا، يرجع لصاحبه</button>`:""}<button class="ghost del" data-id="${+x.id}" data-a="del">احذف</button></div></div>`).join("")||'<div class="empty">ما فيه مصاريف</div>';
+  const M=a.marketers||[];
+  $("amk").innerHTML=M.map(m=>`<div class="ln"><span>${esc(m.name)} <span class="num" style="color:var(--mute)">${esc(m.code)}</span><small>${m.pct==null?"النسبة ما تحددت":`${+(m.pct*100).toFixed(2)}٪ من ${m.base==="all"?"كل المبيعات":"مبيعات كوده"}`} · ${fmt(m.sales)} بيعة بكوده${+m.paid?` · دفعنا له ${esc(sar2(m.paid))}`:""}</small></span><b class="num">${esc(neg(m.due-m.paid))}</b></div>`).join("")||'<div class="empty">ما فيه مسوّقين</div>';
+  $("amon").innerHTML=(a.months||[]).map(m=>`<tr><td>${esc(mlong(m.m))}</td><td class="n">${fmt(m.sales)}</td><td class="n">${esc(sar2(+m.net + +m.inc))}</td><td class="n">${esc(sar2(+m.exp + +m.comm))}</td><td class="n" style="font-weight:700;color:var(--${+m.profit<0?"red":"mint"})"><span class="num">${esc(neg(m.profit))}</span></td></tr>`).join("");
+  fillSel($("afb"),[["p1",a.p1_name],["p2",a.p2_name],["rev","من الإيرادات"]]);
+  fillSel($("arw"),[...ps.map(x=>["a"+x.d_from,`أبل: مبيعات ${mlong(x.d_to.slice(8)<"15"?addDays(x.d_to,-15).slice(0,7):x.d_to.slice(0,7))}${x.received!=null?` (مسجل ${sar2(x.received)})`:` (المتوقع ${sar2(x.expected)})`}`]),...(a.income_rows||[]).map(x=>["i"+x.id,`${x.item}${x.received!=null?` (مسجل ${sar2(x.received)})`:` (المعلق ${sar2(x.amount)})`}`])]);
+  fillSel($("amw"),M.map(m=>[m.code,`${m.name} (${m.code})`]));
+  if(!$("afd").value) $("afd").value=today();
+  $("afd").max=today();
+  if(document.activeElement!==$("amp")&&document.activeElement!==$("amd")&&!$("am").dataset.dirty) fillMk();
+  $("acct").hidden=false;
+}
+function fillMk(){const m=((acct&&acct.marketers)||[]).find(x=>x.code===$("amw").value); if(!m) return; $("amp").value=m.pct==null?"":+(m.pct*100).toFixed(2); $("amd").value=+m.paid||""; delete $("am").dataset.dirty}
+$("amw").onchange=fillMk; $("am").addEventListener("input",e=>{if(e.target!==$("amw")) $("am").dataset.dirty="1"});
+async function aSend(form,msg,name,body,ok){
+  const b=form.querySelector("button"), m=$(msg); if(b.disabled) return false; b.disabled=true; m.className="msg w2"; m.textContent="نحفظ...";
+  try{await rpc(name,body); m.textContent=ok; await loadAcct(); return true}
+  catch(e){m.className="msg err w2"; m.textContent=/[\u0600-\u06ff]/.test(e.message)?e.message:"ما انحفظ. تأكد من النت."; return false}
+  finally{b.disabled=false}
+}
+const bad=(msg,t)=>{const m=$(msg);m.className="msg err w2";m.textContent=t};
+$("af").onsubmit=async e=>{e.preventDefault(); const n=toNum($("afa").value); if(!(n>0)) return bad("afm","اكتب المبلغ بالأرقام.");
+  if(await aSend($("af"),"afm","admin_acct_expense_add",{p_at:$("afd").value,p_item:$("afi").value,p_amount:n,p_by:$("afb").value,p_deduct:$("afx").value,p_kind:$("afk").value},"انضاف، والربح تحدّث.")){$("afi").value="";$("afa").value=""}};
+$("ar").onsubmit=async e=>{e.preventDefault(); const n=toNum($("ara").value), w=$("arw").value; if(!(n>=0)) return bad("arm","اكتب المبلغ بالأرقام.");
+  if(await aSend($("ar"),"arm","admin_acct_received",{p_amount:n,p_from:w[0]==="a"?w.slice(1):null,p_income:w[0]==="i"?+w.slice(1):null},"تسجلت.")) $("ara").value=""};
+$("am").onsubmit=async e=>{e.preventDefault(); const ps=$("amp").value.trim(), pc=ps?toNum(ps):null, pd=$("amd").value.trim()?toNum($("amd").value):0;
+  if((pc!=null&&!(pc>=0&&pc<=100))||!(pd>=0)) return bad("amm","النسبة من 0 إلى 100، والمبلغ بالأرقام.");
+  delete $("am").dataset.dirty; await aSend($("am"),"amm","admin_acct_marketer_set",{p_code:$("amw").value,p_pct:pc,p_paid:pd},"انحفظ.")};
+$("aexp").onclick=async e=>{const b=e.target.closest("button[data-a]"); if(!b||b.disabled) return; const x=(acct.expense_rows||[]).find(r=>r.id===+b.dataset.id); if(!x) return;
+  if(b.dataset.a==="del"&&!b.dataset.sure){b.dataset.sure="1";b.textContent="متأكد؟ اضغط مرة ثانية";return}
+  b.disabled=true;
+  try{await rpc("admin_acct_expense_set",{p_id:x.id,...(b.dataset.a==="rc"?{p_receipt:!x.receipt}:b.dataset.a==="ok"?{p_deduct:"yes"}:{p_delete:true})}); await loadAcct()}catch(err){b.disabled=false;b.textContent="ما انحفظ، جرّب"}};
 const rs=$("rev");
 function drawRev(){
   const W=rs.clientWidth,H=rs.clientHeight,days=revData; if(!W||!days.length) return;
