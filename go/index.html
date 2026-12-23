@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خصمك في فورما</title>
+<meta name="description" content="خصم على اشتراك فورما: السعرات والتمرين في تطبيق واحد.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#113440">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FORMA">
+<meta property="og:title" content="خصمك في فورما جاهز">
+<meta property="og:description" content="السنوي بـ 85 ريال، أو أول أسبوع بـ 6.99.">
+<meta property="og:image" content="https://forma-app1.github.io/Forma/brand/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../brand/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800&display=swap">
+<style>
+/* نفس هوية صفحة التعريف (home.html): كحلي مخضر، نعناعي، وورقة الفاتورة */
+:root{--navy-hi:#225C68;--navy:#113440;--navy-lo:#0B1F28;--mint:#5AD9C8;--on-mint:#06231F;--mint-ink:#0F6E62;--paper:#F6F2EC;--ink:#0E2530;--ink-2:#4A626B;--rule:#CFC9BE;--text:#F4F7F5;--text-2:#B4C9CD;--bad:#FFB4A8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100svh;background:linear-gradient(200deg,var(--navy-hi),var(--navy) 46%,var(--navy-lo)) no-repeat var(--navy-lo);color:var(--text);font-family:"Alexandria",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.7}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+main{width:min(460px,100%);margin-inline:auto;padding:max(18px,env(safe-area-inset-top,0px)) 20px max(28px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:20px}
+.logo{direction:ltr;display:flex;align-items:center;justify-content:flex-end;gap:9px;font-weight:600;letter-spacing:.2em;font-size:15px}
+.logo img{width:30px;height:30px;border-radius:8px}
+h1{font-size:clamp(30px,9vw,40px);font-weight:800;line-height:1.3;text-wrap:balance}
+.lead{color:var(--text-2);text-wrap:pretty;margin-top:6px}
+.code{direction:ltr;unicode-bidi:isolate;color:var(--mint)}
+.card{background:var(--paper);color:var(--ink);border-radius:22px;padding:18px 18px 16px}
+.card h2{font-size:15px;font-weight:700;color:var(--ink-2)}
+.now{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin-top:2px}
+.now b{font-size:38px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.now span{font-weight:600}
+.then{color:var(--ink-2);font-size:14.5px;margin-top:4px;text-wrap:pretty}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:14px;padding:8px 18px;border:0;border-radius:16px;font-family:inherit;font-size:17px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.main .btn{background:var(--navy);color:#fff}
+.alt .btn{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.mint{background:var(--mint);color:var(--on-mint);margin-top:0}
+form{display:flex;flex-direction:column;gap:12px}
+input{width:100%;height:62px;border:2px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(255,255,255,.08);color:var(--text);font-family:inherit;font-weight:800;font-size:24px;text-align:center;direction:ltr;text-transform:uppercase;outline:0}
+input:focus{border-color:var(--mint)}
+.err{color:var(--bad);font-weight:600}
+.small{font-size:13.5px;color:var(--text-2);text-wrap:pretty}
+.small a,.link{color:var(--text);font-weight:600}
+.link{background:none;border:0;font-family:inherit;font-size:15px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo" aria-label="FORMA"><span>FORMA</span><img src="../brand/icon-192.png" alt="" width="30" height="30"></div>
+
+  <section id="wait" aria-live="polite"><h1>لحظة، نجيب خصمك</h1></section>
+
+  <section id="ask" hidden>
+    <h1>عندك كود خصم؟</h1>
+    <p class="lead">اكتبه هنا، ونطلع لك سعرك.</p>
+    <form id="f" style="margin-top:18px">
+      <input id="q" aria-label="كود الخصم" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="30">
+      <p id="err" class="err" role="alert" hidden></p>
+      <button class="btn mint" type="submit">طبّق الكود</button>
+    </form>
+  </section>
+
+  <section id="ok" hidden>
+    <h1>كود <span class="code" id="name"></span> شغّال</h1>
+    <p class="lead" id="lead">اختر اشتراكك، وتكمّل الدفع في App Store.</p>
+  </section>
+  <section class="card main" id="y" hidden>
+    <h2>اشتراك سنوي</h2>
+    <p class="now"><b id="yp"></b><span>ريال أول سنة</span></p>
+    <p class="then">للمشترك الجديد 7 أيام مجانا قبلها. وبعد السنة 89.99 ريال بالسنة.</p>
+    <a class="btn" id="ya" rel="noopener">خذ السنوي</a>
+  </section>
+  <section class="card alt" id="w" hidden>
+    <h2>اشتراك أسبوعي</h2>
+    <p class="now"><b id="wp"></b><span>ريال أول أسبوع</span></p>
+    <p class="then">وبعده 12.99 ريال بالأسبوع.</p>
+    <a class="btn" id="wa" rel="noopener">خذ الأسبوعي</a>
+  </section>
+  <div id="notes" hidden>
+    <p class="small" id="inapp" hidden>لو ما فتح معك App Store، افتح هالصفحة من Safari وجرّب مرة ثانية.</p>
+    <p class="small">الأسعار لمتجر السعودية. يتجدد تلقائيا، وتقدر تلغيه من إعدادات حسابك في Apple قبل نهاية الفترة بـ24 ساعة.</p>
+    <button class="link" type="button" id="other">عندي كود ثاني</button>
+  </div>
+  <section id="phone" hidden>
+    <h1>افتح الرابط من آيفونك</h1>
+    <p class="lead">فورما على الآيفون بس حاليا، iOS 18 وأحدث. وخصم كود <span class="code" id="name2"></span> ينتظرك هناك.</p>
+  </section>
+</main>
+<script src="go.js"></script>
+</body>
+</html>
