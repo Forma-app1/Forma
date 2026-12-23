@@ -46,6 +46,34 @@ module.exports = async function home() {
     check("opened the site before but never signed up: sees home.html", t.at() === "/home.html", t.at()); await t.ctx.close();
     t = await open("?go=food");
     check("notification links stay in the app", t.at() === "/?go=food" || t.at() === "/", t.at()); await t.ctx.close();
+    // روابط المسوقين (go/): كود حرفين يتحول لكودين من أبل
+    const go = async (path, ua, reply) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ar-SA", isMobile: true, hasTouch: true, serviceWorkers: "block", userAgent: ua });
+      const page = await ctx.newPage(); page.errors = []; page.sent = [];
+      page.on("pageerror", e => page.errors.push(e.message));
+      await page.route(/fonts\.googleapis|fonts\.gstatic/, r => r.abort());
+      await page.route(/supabase\.co/, r => {
+        const b = r.request().postData() || ""; page.sent.push(b);
+        const hit = /promo_lookup/.test(r.request().url());
+        return r.fulfill({ status: hit && reply === 500 ? 500 : 200, contentType: "application/json", body: hit ? JSON.stringify(/"ZZ"/.test(b) ? { ok: true, name: "ZZ", yearly: "ZZZZ", weekly: "ZZZZ7", yearly_sar: 85, weekly_sar: 6.99 } : { ok: false }) : "null" });
+      });
+      await page.goto(base + path, { waitUntil: "load" }); await page.waitForTimeout(400);
+      return { ctx, page };
+    };
+    t = await go("go/?ZZ", IPHONE);
+    check("marketer link: two-letter code opens both Apple codes", (await t.page.getAttribute("#ya", "href")) === "https://apps.apple.com/redeem?ctx=offercodes&id=6840184385&code=ZZZZ" && (await t.page.getAttribute("#wa", "href")).endsWith("code=ZZZZ7"));
+    check("marketer link: shows both prices", (await t.page.innerText("#yp")) === "85" && (await t.page.innerText("#wp")) === "6.99");
+    check("marketer link: no sideways scroll, no errors", await t.page.evaluate(() => document.documentElement.scrollWidth <= 390) && !t.page.errors.length, t.page.errors.join(" | ")); await t.ctx.close();
+    t = await go("go/?zz&utm_source=x", IPHONE);
+    check("marketer link: lowercase and extra tags still work", await t.page.isVisible("#y")); await t.ctx.close();
+    t = await go("go/?NOPE", IPHONE);
+    check("marketer link: unknown code asks again", await t.page.isVisible("#q") && /ما لقينا/.test(await t.page.innerText("#err")) && !(await t.page.isVisible("#y")));
+    await t.page.fill("#q", " zz "); await t.page.click("#f button"); await t.page.waitForTimeout(300);
+    check("marketer link: typing the code works", await t.page.isVisible("#ya")); await t.ctx.close();
+    t = await go("go/?ZZ", IPHONE, 500);
+    check("marketer link: server down says so", /شيّك على النت/.test(await t.page.innerText("#err"))); await t.ctx.close();
+    t = await go("go/?ZZ", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36");
+    check("marketer link: Android is told it's iPhone only", await t.page.isVisible("#phone") && !(await t.page.isVisible("#ya"))); await t.ctx.close();
     // آيفون: «عندي حساب» لازم يوصل لتسجيل الدخول، مو لخطوات التثبيت القديمة
     t = await open("", null, IPHONE);
     check("iPhone: new visitor lands on home.html", t.at() === "/home.html", t.at());
