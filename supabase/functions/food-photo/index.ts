@@ -18,6 +18,8 @@ const COACH_DAILY = Number(Deno.env.get("FORMA_COACH_DAILY") || "15");
 // 1.7: تجربة مجانية لغير المشتركين: 3 صور و3 رسائل للمدرب (مدى الحياة لكل جهاز)
 const FREE_PHOTOS = Number(Deno.env.get("FORMA_FREE_PHOTOS") || "3");
 const FREE_COACH = Number(Deno.env.get("FORMA_FREE_COACH") || "3");
+// 1.8: فهم الكتابة لغير المسجل (التطبيق صار يبدأ بدون حساب). النص رخيص، فالعدد أكبر من الصور
+const FREE_TEXT = Number(Deno.env.get("FORMA_FREE_TEXT") || "25");
 // رقم الجهاز يجي من الطلب نفسه، فأي سكربت يقدر يغيّره. عشان كذا فوقه حد لكل شبكة وحد كلي باليوم (لكل نوع).
 // حد الشبكة واسع لأن مشتركين كثير يطلعون من نفس عنوان شركة الاتصالات.
 const FREE_IP_DAY = Number(Deno.env.get("FORMA_FREE_IP_DAY") || "60");
@@ -320,7 +322,7 @@ Deno.serve(async (req) => {
   let userId: string | null = null;
   // جهاز التطبيق: للتجربة المجانية (حتى لو ما سجل دخول)
   const dev = byAccount && typeof device === "string" && /^[A-Za-z0-9-]{8,64}$/.test(device) ? device : "";
-  const tasteable = (mode === "photo" || mode === "coach") && dev !== "";
+  const tasteable = (mode === "photo" || mode === "coach" || mode === "text") && dev !== "";
   if (byAccount) {
     const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")!, Authorization: req.headers.get("authorization") || "" } });
     if (u.ok) userId = (await u.json()).id;
@@ -401,6 +403,10 @@ Deno.serve(async (req) => {
     if (ok === "ok") { if (byAccount) counted = { p_key: "acc:" + userId, p_free: false }; }
     else if (ok === "nolic" && tasteable) ok = await taste("photo", FREE_PHOTOS);
     if (ok !== "ok") return json({ error: ok }, ok === "limit" || ok === "month" || ok === "busy" ? 429 : ok === "nolic" ? 403 : ok === "freeout" ? 402 : 500);
+  } else if (mode === "text" && !userId) {
+    // بدون حساب: عدد محدود لكل جهاز، ونفس حدود الشبكة واليوم حقت التجربة المجانية
+    const ok = await taste("text", FREE_TEXT);
+    if (ok !== "ok") return json({ error: ok }, ok === "busy" ? 429 : 402);
   } else {
     // حد يومي للنص عشان ما يستهلك أحد الرصيد. إذا الدالة مو موجودة بعد نكمل عادي
     const gate = await fetch(`${SB}/rest/v1/rpc/acc_text_allow`, {
