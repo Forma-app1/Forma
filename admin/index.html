@@ -29,7 +29,7 @@ h1{font-size:clamp(28px,6vw,44px);line-height:1.1;margin:8px 0 4px;text-wrap:bal
 .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
 .k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.k b{display:block;font-size:clamp(26px,6vw,34px);line-height:1.15;font-variant-numeric:tabular-nums}
+.k b{display:block;text-align:right;font-size:clamp(26px,6vw,34px);line-height:1.15;font-variant-numeric:tabular-nums}
 .k span{color:var(--mute);font-size:14px}
 .k small{display:block;color:var(--mint);font-size:13px;margin-top:2px}
 .k.hot b{color:var(--org)}.k.gold b{color:var(--gold)}
@@ -95,6 +95,20 @@ select:focus{outline:2px solid var(--mint);outline-offset:2px}
 button.ghost.del{color:var(--red)}
 h3{font-size:15px;margin:18px 0 6px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:start}.stack td:empty{display:none}.stack td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mute)}}
+nav.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}
+nav.tabs button{background:transparent;color:var(--mute);min-height:44px;padding:0 4px;font-size:15px;font-weight:600;border-radius:12px}
+nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--deep)}
+.when{color:var(--mute);font-size:14px;margin:14px 0 0}
+.kpis.three{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.three .k{padding:12px}.kpis.three .k small{color:var(--mute)}
+.k.sale{border-color:var(--org)}.k.sale b{color:var(--org)}.k.free{border-style:dashed}
+.todo{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.todo:last-child{border-bottom:0}
+.todo i{width:10px;height:10px;border-radius:50%;background:var(--mint)}.todo.bad i{background:var(--red)}.todo.eye i{background:var(--gold)}
+.todo small{display:block;color:var(--mute);font-size:13px}.todo button{width:auto;min-height:44px;padding:0 14px;font-size:14px}
+.ev{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.ev:last-child{border-bottom:0}
+.ev small{display:block;color:var(--mute);font-size:12px}.ev b{font-variant-numeric:tabular-nums;white-space:nowrap}.ev .tag{text-align:center}
+.t-sale{background:var(--org);color:#1a0d05}.t-free{background:transparent;color:var(--mute);border:1px dashed var(--mute)}.t-cancel{background:rgba(231,194,122,.18);color:var(--gold)}.t-refund{background:rgba(255,107,107,.18);color:var(--red)}
+.ftabs button{min-height:44px}
+details{margin-top:22px}summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--mint);font-size:22px;margin-inline-start:auto}details[open] summary::after{content:"−"}
 @media(prefers-reduced-motion:no-preference){.k{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
@@ -113,20 +127,75 @@ h3{font-size:15px;margin:18px 0 6px}
 
   <main id="dash" hidden>
     <h1 id="title">…</h1>
-    <p class="sub" id="stamp"></p>
+    <p class="sub" id="stamp" style="margin-bottom:10px"></p>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="أقسام اللوحة">
+      <button role="tab" data-t="today" aria-controls="t-today">اليوم</button><button role="tab" data-t="money" aria-controls="t-money">الفلوس</button><button role="tab" data-t="users" aria-controls="t-users">المستخدمين</button><button role="tab" data-t="mkt" aria-controls="t-mkt">التسويق</button>
+    </nav>
 
-    <section class="panel ceo" id="ceo" hidden>
-      <h2>أرقامك الخمسة</h2>
-      <p class="hint">آخر 7 أيام مقارنة بالأسبوع اللي قبله. شيّك عليها كل أحد.</p>
+    <!-- ===== اليوم ===== -->
+    <div id="t-today" role="tabpanel">
+    <p class="when">اقراها كل يوم، من فوق لتحت. دقيقة وتكفيك.</p>
+    <section style="margin-top:12px">
+      <h2>1. كم بعنا اليوم؟</h2>
+      <p class="hint">البيعة: دفع لنا ريال. التجربة: دخل مجانا وما دفع شي.</p>
+      <div class="kpis three" id="tkpi"><div class="empty">نحمّل...</div></div>
+    </section>
+
+    <section>
+      <h2>2. وش يحتاجك اليوم؟</h2>
+      <div class="panel" id="todo" style="padding-block:4px"><div class="empty">نحمّل...</div></div>
+    </section>
+
+    <section>
+      <h2>3. التجربة المجانية تتحول لبيعة؟</h2>
+      <p class="hint">أول 3 أيام مجانا، بعدها يقفل التطبيق لين يدفع. من نسخة 1.7.</p>
+      <div class="panel bars" id="free3"></div>
+      <p class="focus" id="free3note" hidden></p>
+    </section>
+
+    <section>
+      <h2>4. آخر الحركة</h2>
+      <div class="ftabs" id="evtabs" style="margin-top:8px"><button class="ghost on" data-k="all">الكل</button><button class="ghost" data-k="sale">بيعات</button><button class="ghost" data-k="trial">تجارب</button></div>
+      <div class="panel" id="feed" style="padding-block:4px"></div>
+    </section>
+
+    <section class="panel ceo" id="ceo" hidden style="margin-top:26px">
+      <h2>كل أحد: أرقامك الخمسة</h2>
+      <p class="hint">آخر 7 أيام مقارنة بالأسبوع اللي قبله.</p>
       <div id="ceorows"></div>
       <p class="focus" id="ceofocus"></p>
       <p class="hint" id="ceoguard" style="margin:8px 0 0"></p>
     </section>
 
-    <div class="kpis" id="kpis" style="margin-top:16px"></div>
+    <section>
+      <div class="panel alert"><div><b>تنبيهات الجوال</b><p class="hint" id="nmsg" style="margin:2px 0 0">يوصلك إشعار مع كل بيعة وكل تجربة، وعنوانه يقول أي وحدة منهم.</p></div><button id="nbtn" class="nbtn">فعّل</button></div>
+    </section>
+    </div>
+
+    <!-- ===== الفلوس ===== -->
+    <div id="t-money" role="tabpanel" hidden>
+    <p class="when">مرة بالأسبوع، ومع كل مصروف تسجله.</p>
+    <section>
+      <h2>المبيعات</h2>
+      <p class="hint">اللي دفع فعلا بس. التجارب المجانية ما تدخل هنا. الصافي تقريبي بعد ضريبة 15٪ وعمولة أبل 15٪.</p>
+      <div class="kpis" id="money"><div class="empty">نحمّل...</div></div>
+      <div class="panel" style="margin-top:10px"><div class="goal"><span>الهدف 100,000 ريال مبيعات</span><b id="goalv" class="num"></b></div><div class="meter"><i id="goalbar" style="width:0"></i></div></div>
+      <p class="hint" id="applestat" style="margin-top:8px"></p>
+    </section>
+
+    <section class="two">
+      <div><h2>حسب المنتج</h2>
+        <div class="panel scroll"><table><thead><tr><th>المنتج</th><th class="n">دفعات</th><th class="n">ريال</th></tr></thead><tbody id="prods"></tbody></table></div></div>
+      <div><h2>يدفعون لنا</h2><p class="hint">اشتراكهم فعّال، ودفعوا.</p>
+        <div class="panel bars" id="subs"></div>
+        <h2 style="margin-top:18px">تجارب مجانية</h2><p class="hint">دخلوا مجانا، وهذا وش صار فيهم. ما ينحسبون بيعات.</p>
+        <div class="panel bars" id="trials"></div></div>
+    </section>
 
     <section>
-      <div class="panel alert"><div><b>تنبيه الشراء</b><p class="hint" id="nmsg" style="margin:2px 0 0">يوصلك إشعار على جوالك أول ما أحد يشتري.</p></div><button id="nbtn" class="nbtn">فعّل</button></div>
+      <h2>المبيعات آخر 30 يوم</h2>
+      <p class="hint">ريال بالشامل، كل عمود يوم، والأقدم يمين.</p>
+      <div class="panel"><div class="fig sm"><svg id="rev"></svg></div></div>
     </section>
 
     <section id="acct" hidden>
@@ -177,46 +246,52 @@ h3{font-size:15px;margin:18px 0 6px}
       <h3>شهر بشهر</h3>
       <div class="panel scroll"><table><thead><tr><th>الشهر</th><th class="n">بيعات</th><th class="n">الصافي</th><th class="n">مصاريف</th><th class="n">الربح</th></tr></thead><tbody id="amon"></tbody></table></div>
     </section>
+    </div>
 
+    <!-- ===== المستخدمين ===== -->
+    <div id="t-users" role="tabpanel" hidden>
+    <p class="when">مرة بالأسبوع. الأهم فوق: وين يوقفون، وهل يرجعون.</p>
     <section>
-      <h2>الفلوس</h2>
-      <p class="hint">من أبل مباشرة، بدون مشتريات التجربة (Sandbox). الصافي تقريبي بعد ضريبة 15٪ وعمولة أبل 15٪.</p>
-      <div class="kpis" id="money"><div class="empty">نحمّل...</div></div>
-      <div class="panel" style="margin-top:10px"><div class="goal"><span>الهدف 100,000 ريال مبيعات</span><b id="goalv" class="num"></b></div><div class="meter"><i id="goalbar" style="width:0"></i></div></div>
-      <p class="hint" id="applestat" style="margin-top:8px"></p>
-    </section>
-
-    <section>
-      <h2>المبيعات آخر 30 يوم</h2>
-      <p class="hint">ريال بالشامل، كل عمود يوم، والأقدم يمين.</p>
-      <div class="panel"><div class="fig sm"><svg id="rev"></svg></div></div>
+      <h2>رحلة المستخدم</h2>
+      <p class="hint">من اللي ثبتوا التطبيق آخر 30 يوم، كم واحد وصل لكل خطوة. «دفع فعلا» مربوطة بعملية من أبل.</p>
+      <div class="panel bars" id="funnel"></div>
     </section>
 
     <section class="two">
-      <div><h2>حسب المنتج</h2>
-        <div class="panel scroll"><table><thead><tr><th>المنتج</th><th class="n">دفعات</th><th class="n">ريال</th></tr></thead><tbody id="prods"></tbody></table></div></div>
-      <div><h2>الاشتراكات والتجارب</h2><p class="hint">بلس: التجربة 7 أيام، بعدها يبدأ الدفع.</p>
-        <div class="panel bars" id="subs"></div></div>
+      <div><h2>يرجعون؟</h2><div class="panel scroll"><table><thead><tr><th>يوم البداية</th><th class="n">ثبّتوا</th><th class="n">ثاني يوم</th><th class="n">بعد أسبوع</th></tr></thead><tbody id="ret"></tbody></table></div></div>
+      <div><h2>الأعطال (14 يوم)</h2><div class="panel" id="errs"></div></div>
     </section>
 
-    <section>
-      <h2>الشراء حسب النسخة</h2>
-      <p class="hint">من ثبّت آخر 60 يوم، حسب أول نسخة نزّلها.</p>
-      <div class="panel scroll"><table><thead><tr><th>النسخة</th><th class="n">ثبّتوا</th><th class="n">شافوا الاشتراك</th><th class="n">بدأوا تجربة</th><th class="n">اشتروا</th></tr></thead><tbody id="byver"></tbody></table></div>
-    </section>
+    <section><h2>الاستخدام</h2><div class="kpis" id="kpis" style="margin-top:10px"></div></section>
 
     <section>
-      <h2>آخر 30 يوم</h2>
-      <p class="hint">كل عمود يوم، والأقدم يمين. النقطة البرتقالية شراء.</p>
+      <h2>النشاط آخر 30 يوم</h2>
+      <p class="hint">كل عمود يوم، والأقدم يمين. النقطة البرتقالية بيعة، والدائرة الفاضية تجربة مجانية.</p>
       <div class="panel"><div class="fig"><svg id="chart"></svg></div>
-        <div class="legend"><span><i style="background:var(--mint)"></i>مستخدمين نشطين</span><span><i style="background:var(--deep)"></i>تثبيت جديد</span><span><i style="background:var(--org)"></i>مبيعات واشتراكات</span></div>
+        <div class="legend"><span><i style="background:var(--mint)"></i>مستخدمين نشطين</span><span><i style="background:var(--deep)"></i>تثبيت جديد</span><span><i style="background:var(--org);border-radius:50%"></i>بيعة</span><span><i style="border:2px solid var(--gold);border-radius:50%"></i>تجربة مجانية</span></div>
       </div>
     </section>
 
     <section>
-      <h2>رحلة المستخدم</h2>
-      <p class="hint">من اللي ثبتوا التطبيق آخر 30 يوم، كم واحد وصل لكل خطوة. خطوات الرحلة الجديدة تبدأ من نسخة 1.2.</p>
-      <div class="panel bars" id="funnel"></div>
+      <h2>أكلات الذكاء <small id="fcount" style="color:var(--mute);font-weight:500"></small></h2>
+      <p class="hint">الأكلات اللي انبحثت بالذكاء. المعتمدة تنعطى للكل بدون ما نكلم الذكاء. تعتمد لحالها إذا جت إجابتين متقاربتين وقيمها منطقية، أو تعتمدها أنت.</p>
+      <div class="ftabs" id="ftabs"><button class="ghost on" data-s="pending">تنتظر</button><button class="ghost" data-s="verified">معتمدة</button><button class="ghost" data-s="rejected">مرفوضة</button></div>
+      <div class="panel" id="foods"><div class="empty">نحمّل...</div></div>
+    </section>
+
+    <section>
+      <h2>المستخدمين <small id="ucount" style="color:var(--mute);font-weight:500"></small></h2>
+      <p class="hint">كل الحسابات المسجلة. الاسم اللي كتبه في الإعداد أو اسمه من أبل، واللي ما كتب اسم يطلع فاضي.</p>
+      <input id="uq" type="search" placeholder="دوّر بالاسم أو الإيميل" style="direction:rtl;text-align:right">
+      <div class="panel scroll"><table class="stack"><thead><tr><th>الاسم</th><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">آخر نشاط</th></tr></thead><tbody id="users"></tbody></table></div>
+    </section>
+
+    <details>
+      <summary>تفاصيل أكثر</summary>
+    <section>
+      <h2>الشراء حسب النسخة</h2>
+      <p class="hint">من ثبّت آخر 60 يوم، حسب أول نسخة نزّلها.</p>
+      <div class="panel scroll"><table><thead><tr><th>النسخة</th><th class="n">ثبّتوا</th><th class="n">شافوا الاشتراك</th><th class="n">بدأوا تجربة</th><th class="n">دفعوا</th></tr></thead><tbody id="byver"></tbody></table></div>
     </section>
 
     <section class="two">
@@ -239,30 +314,31 @@ h3{font-size:15px;margin:18px 0 6px}
       <h2>آخر الحسابات والمشتريات</h2>
       <div class="panel scroll"><table class="stack"><thead><tr><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">التفعيل</th><th class="n">آخر دخول</th></tr></thead><tbody id="recent"></tbody></table></div>
     </section>
+    </details>
+    </div>
 
-    <section>
-      <h2>أكواد المسوّقين</h2>
-      <div class="panel scroll"><table><thead><tr><th>الكود</th><th class="n">مبيعات</th><th class="n">مؤكدة بحساب</th></tr></thead><tbody id="codes"></tbody></table></div>
-    </section>
-
-    <section class="two">
-      <div><h2>يرجعون؟</h2><div class="panel scroll"><table><thead><tr><th>يوم البداية</th><th class="n">ثبّتوا</th><th class="n">ثاني يوم</th><th class="n">بعد أسبوع</th></tr></thead><tbody id="ret"></tbody></table></div></div>
-      <div><h2>الأعطال (14 يوم)</h2><div class="panel" id="errs"></div></div>
-    </section>
-
-    <section>
-      <h2>أكلات الذكاء <small id="fcount" style="color:var(--mute);font-weight:500"></small></h2>
-      <p class="hint">الأكلات اللي انبحثت بالذكاء. المعتمدة تنعطى للكل بدون ما نكلم الذكاء. تعتمد لحالها إذا جت إجابتين متقاربتين وقيمها منطقية، أو تعتمدها أنت.</p>
-      <div class="ftabs" id="ftabs"><button class="ghost on" data-s="pending">تنتظر</button><button class="ghost" data-s="verified">معتمدة</button><button class="ghost" data-s="rejected">مرفوضة</button></div>
-      <div class="panel" id="foods"><div class="empty">نحمّل...</div></div>
+    <!-- ===== التسويق ===== -->
+    <div id="t-mkt" role="tabpanel" hidden>
+    <p class="when">يوميا وقت الحملة، وغيرها مرة بالأسبوع.</p>
+    <section style="margin-top:12px">
+      <h2>المسوّقين</h2>
+      <p class="hint">من فتح رابطه، ومن ضغط زر المتجر، ومن دفع بكوده. اللي نزّل من بحث المتجر بدون كود ما ينحسب لأحد.</p>
+      <div class="panel scroll"><table><thead><tr><th>الكود</th><th class="n">فتحوا</th><th class="n">ضغطوا</th><th class="n">دفعوا</th><th class="n">ريال</th></tr></thead><tbody id="mkt"></tbody></table></div>
+      <p class="hint" style="margin-top:8px">نسبهم وفلوسهم في تبويب الفلوس، قسم «حساب المسوّقين».</p>
     </section>
 
     <section>
-      <h2>المستخدمين <small id="ucount" style="color:var(--mute);font-weight:500"></small></h2>
-      <p class="hint">كل الحسابات المسجلة. الاسم اللي كتبه في الإعداد أو اسمه من أبل، واللي ما كتب اسم يطلع فاضي.</p>
-      <input id="uq" type="search" placeholder="دوّر بالاسم أو الإيميل" style="direction:rtl;text-align:right">
-      <div class="panel scroll"><table class="stack"><thead><tr><th>الاسم</th><th>الإيميل</th><th>العضوية</th><th class="n">التسجيل</th><th class="n">آخر نشاط</th></tr></thead><tbody id="users"></tbody></table></div>
+      <h2>صفحة التعريف</h2>
+      <p class="hint">آخر 30 يوم، حسب القناة اللي في الرابط (مثل s=tiktok).</p>
+      <div class="panel scroll"><table><thead><tr><th>القناة</th><th class="n">زاروا</th><th class="n">راحوا للمتجر</th></tr></thead><tbody id="site"></tbody></table></div>
     </section>
+
+    <section>
+      <h2>أكواد الخصم في التطبيق</h2>
+      <p class="hint">كل كود استخدمه أحد. تشمل التجارب، فالبيعات الأكيدة في الجدول اللي فوق.</p>
+      <div class="panel scroll"><table><thead><tr><th>الكود</th><th class="n">استخدام</th><th class="n">مؤكدة بحساب</th></tr></thead><tbody id="codes"></tbody></table></div>
+    </section>
+    </div>
   </main>
 </div>
 <script>
@@ -283,7 +359,7 @@ const save=s=>{sess=s;try{s?localStorage.setItem(SK,JSON.stringify(s)):localStor
 const FEAT={food_add:"تسجيل أكل",voice_use:"البحث بالصوت",photo_use:"صور أكلك",ai_text:"البحث الذكي بالذكاء",ai_label:"قراءة ملصق القيم",menu_use:"قراءة المنيو",
   workout_done:"تمرين مكتمل",weight_log:"تسجيل وزن",copy_day:"نسخ يوم",micros:"المغذيات الدقيقة",focus_guide:"دليل التركيز",program_edit:"تعديل برنامج",
   health_prompt:"طلب Apple Health",health_on:"ربط Apple Health",health_extras:"بيانات صحة إضافية",reminders_on:"تفعيل التذكيرات",
-  sign_in:"تسجيل دخول",paywall_view:"شاشة الاشتراك",purchase_done:"شراء عضوية المؤسس",plus_start:"اشتراك بلس",offer_open:"فتح كود الخصم",offer_code:"استخدام كود خصم",
+  sign_in:"تسجيل دخول",paywall_view:"شاشة الاشتراك",purchase_done:"شراء عضوية المؤسس",plus_start:"اشتراك بلس",days_free_view:"صفحة أول 3 أيام",days_free_start:"بدأ أول 3 أيام",days_free_cancel:"قفل نافذة أبل بدون ما يبدأ",days_free_fail:"فشل بدء الأيام المجانية",lock_view:"وصل للقفل",lock_buy:"ضغط اشتراك من القفل",program_info:"شرح الجدول",notif_open:"فتح من تنبيه",rate_ask:"طلب التقييم",first_meal_quick:"أول أكلة جاهزة",offer_open:"فتح كود الخصم",offer_code:"استخدام كود خصم",
   apple_fail:"فشل الدخول بأبل",first_meal_view:"شاشة أول وجبة",first_meal_done:"أول وجبة",first_day_done:"أول يوم مكتمل",
   fast_start:"بدء صيام",fast_end:"إنهاء صيام",plates_open:"حاسبة الأقراص",recipe_open:"طبخة للبيت",recipe_save:"حفظ طبخة",recipe_grams:"طبخة بالجرام",
   update_banner:"شريط التحديث",update_tap:"ضغط حدّث",photo_not_food:"صورة مو أكل",photo_fail:"فشل التصوير",plan_view:"خطتك جاهزة",trial_view:"صفحة التجربة",trial_start:"بدء تجربة",
@@ -326,12 +402,98 @@ async function load(){
   $("hdr").innerHTML='<button class="ghost" id="out">خروج</button>';
   $("out").onclick=()=>{save(null);showLogin()};
   render(d);
+  loadToday(t);
   loadCeo(t);
   loadBiz(t);
   loadAcct(t);
   loadFoods(t);
   loadUsers(t);
   pushState();
+}
+
+/* ===== التبويبات ===== */
+const TABS=["today","money","users","mkt"], TK="forma_admin_tab";
+function go(t,top){
+  if(!TABS.includes(t)) t="today";
+  TABS.forEach(x=>{$("t-"+x).hidden=x!==t});
+  [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
+  try{sessionStorage.setItem(TK,t)}catch(e){}
+  if(top) scrollTo(0,Math.min(scrollY,$("tabs").offsetTop));
+}
+$("tabs").onclick=e=>{const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t,true)};
+let tab0="today"; try{tab0=sessionStorage.getItem(TK)||"today"}catch(e){} go(tab0);
+
+/* ===== تبويب اليوم والتسويق (admin_today) ===== */
+// بيعة، بيعتين، 3 بيعات، 11 بيعة
+const cnt=(n,one,two,few)=>{n=+n||0;return n===1?one:n===2?two:`${fmt(n)} ${n>=3&&n<=10?few:one}`};
+let lastToday=null,lastDash=null,foodWait=0,evk="all";
+async function loadToday(t){
+  try{
+    const r=await fetch(`${URL_}/rest/v1/rpc/admin_today`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
+    const x=await r.json(); if(!x||x.err||x.code) throw 0; lastToday=x;
+  }catch(e){if(!lastToday)$("tkpi").innerHTML=$("todo").innerHTML='<div class="empty">ما قدرنا نجيب أرقام اليوم.</div>';return}
+  drawToday(); drawTodo(); drawTrials();
+}
+function drawToday(){
+  const x=lastToday,a=x.today,y=x.yday,f=x.free3;
+  $("tkpi").innerHTML=[
+    ["بيعات",a.sales,+a.sar?`${sar2(a.sar)} ريال`:"0 ريال",`أمس ${fmt(y.sales)}${+y.sar?` (${sar2(y.sar)})`:""}`,"sale"],
+    ["تجارب مجانية",a.trials,"ما دفعوا شي",`أمس ${fmt(y.trials)}`,"free"],
+    ["تثبيت",a.installs,"جهاز جديد",`أمس ${fmt(y.installs)}`,""]
+  ].map(([l,v,s1,s2,c])=>`<div class="k ${c}"><span>${esc(l)}</span><b class="num">${fmt(v)}</b><small>${esc(s1)}</small><small>${esc(s2)}</small></div>`).join("");
+  $("free3").innerHTML=f.seen?bars([
+    ["شاف العرض",f.seen,"100%"],["بدأ أيامه",f.started,pct(f.started,f.seen)],["خلصت أيامه",f.ended],["وصل للقفل",f.locked],["دفع",f.paid,f.ended?pct(f.paid,f.ended):""]
+  ],f.seen):'<div class="empty">ما بدأ أحد للحين</div>';
+  const n=$("free3note"); n.hidden=!f.started;
+  n.textContent=f.ended?`من ${cnt(f.ended,"واحد خلصت أيامه","اثنين خلصت أيامهم","خلصت أيامهم")}، دفع ${fmt(f.paid)}. وباقي ${fmt(f.running)} داخل أيامهم المجانية.`
+    :`ما خلصت أيام أحد للحين، فالحكم بدري. أول واحد يخلص ${dt(f.next_end)}.`;
+  drawFeed();
+  $("mkt").innerHTML=(x.codes||[]).map(c=>`<tr><td><b class="num">${esc(c.name)}</b>${c.who?`<br><small>${esc(c.who)}</small>`:""}</td><td class="n">${fmt(c.views)}${c.views_today?`<br><small>اليوم ${fmt(c.views_today)}</small>`:""}</td><td class="n">${fmt(c.opens)}</td><td class="n" style="font-weight:700">${fmt(c.sales)}</td><td class="n">${sar2(c.sar)}</td></tr>`).join("")||'<tr><td class="empty" colspan="5">ما فيه مسوّقين</td></tr>';
+  $("site").innerHTML=(x.site||[]).map(s=>`<tr><td>${s.src?`<span class="num">${esc(s.src)}</span>`:"بدون قناة"}</td><td class="n">${fmt(s.views)}</td><td class="n">${fmt(s.store)}</td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما فيه زيارات</td></tr>';
+}
+const EVT={sale:["بيعة","t-sale"],trial:["تجربة","t-free"],cancel:["إلغاء","t-cancel"],refund:["استرجاع","t-refund"]};
+function evText(e){
+  const p=PROD[e.product]||e.product||"";
+  if(e.typ==="sale") return e.sub==="convert"?`${p}، بعد التجربة`:e.sub==="renew"?`${p}، تجديد`:p;
+  if(e.typ==="trial") return e.sub==="free3"?"بدأ أول 3 أيام":`بدأ 7 أيام، وبعدها ${p}`;
+  if(e.typ==="cancel") return e.sub==="trial"?"ألغى وهو في التجربة":`قفل تجديد ${p}`;
+  return p;
+}
+function drawFeed(){
+  const L=((lastToday&&lastToday.feed)||[]).filter(e=>evk==="all"||e.typ===evk).slice(0,12);
+  $("feed").innerHTML=L.map(e=>{const [n,c]=EVT[e.typ];
+    return `<div class="ev"><span class="tag ${c}">${n}</span><span>${esc(evText(e))}<small>${esc(dt(e.at))}</small></span><b class="num"${e.typ==="sale"?' style="color:var(--org)"':' style="color:var(--mute)"'}>${e.typ==="sale"?(e.sar==null?"؟":sar2(e.sar)):e.typ==="refund"?"-"+sar2(e.sar):e.typ==="trial"?"0":""}</b></div>`}).join("")||'<div class="empty">ما فيه حركة</div>';
+}
+$("evtabs").onclick=e=>{const b=e.target.closest("button[data-k]"); if(!b) return; evk=b.dataset.k; [...$("evtabs").children].forEach(x=>x.classList.toggle("on",x===b)); drawFeed()};
+// وش يحتاجك: الخراب أول، بعده الفلوس، بعده الباقي. أربع أشياء بالكثير
+function drawTodo(){
+  const x=lastToday; if(!x) return;
+  const f=x.free3,y=x.y7,F=x.fail,d=lastDash,A=[],add=(c,t,s,tab)=>A.push([c,t,s,tab]);
+  if(F.free>0) add("bad",`${cnt(F.free,"جهاز","جهازين","أجهزة")} ما قدر يبدأ الأيام المجانية`,"آخر 24 ساعة. هذا يوقف البيع، صلّحه أول.");
+  if(F.apple>=3) add("bad",`الدخول بأبل فشل عند ${cnt(F.apple,"جهاز","جهازين","أجهزة")}`,"آخر 24 ساعة. يقدرون يدخلون بالإيميل، بس شيّك السبب.");
+  if(F.photo>=3) add("bad",`تصوير الأكل فشل عند ${cnt(F.photo,"جهاز","جهازين","أجهزة")}`,"آخر 24 ساعة.");
+  if(F.crash>=3) add("bad",`عطل عند ${cnt(F.crash,"جهاز","جهازين","أجهزة")}`,"آخر 24 ساعة. التفاصيل تحت «الأعطال».","users");
+  if(f.ended>=10&&f.paid/f.ended<.1) add("eye","التجربة ما تتحول لبيع",`خلصت أيام ${fmt(f.ended)} ودفع ${fmt(f.paid)}. راجع شاشة القفل والسعر.`);
+  const late=((acct&&acct.payouts)||[]).find(p=>p.received==null&&+p.expected>0&&addDays(p.pay_on,3)<today());
+  if(late) add("eye","سجّل تحويل أبل",`كان متوقع ${dlong(late.pay_on)}.`,"money");
+  if(y.ending) add("eye",`${cnt(y.ending,"تجربة سنوي تخلص","تجربتين سنوي تخلص","تجارب سنوي تخلص")} خلال يومين`,`لو كملوا يدخل ${sar2(y.ending_sar)} ريال تقريبا.`);
+  if(f.ending) add("eye",`${cnt(f.ending,"واحد تخلص أيامه","اثنين تخلص أيامهم","تخلص أيامهم")} المجانية خلال 24 ساعة`,"راقب كم واحد منهم يدفع.");
+  if(d&&d.installs_7d>=14&&x.yday.installs<d.installs_7d/7*.6) add("eye","التثبيت أمس أقل من العادة",`${fmt(x.yday.installs)} أمس، والمعدل ${fmt(Math.round(d.installs_7d/7))} باليوم.`,"mkt");
+  if(foodWait) add("ok",`${cnt(foodWait,"أكلة تنتظر","أكلتين تنتظر","أكلات تنتظر")} اعتمادك`,"مو مستعجلة.","users");
+  $("todo").innerHTML=A.slice(0,4).map(([c,t,s,tab])=>`<div class="todo ${c}"><i></i><span>${esc(t)}<small>${esc(s)}</small></span>${tab?`<button class="ghost" data-go="${tab}">افتح</button>`:""}</div>`).join("")||'<div class="empty">ما فيه شي يحتاجك اليوم ✓</div>';
+}
+$("todo").onclick=e=>{const b=e.target.closest("button[data-go]"); if(b) go(b.dataset.go,true)};
+function drawTrials(){
+  const b=lastBiz,x=lastToday; if(!b||!x) return; const f=x.free3,y=x.y7;
+  const S=[["داخل أول 3 أيام",f.running],["خلصت أيامهم وما دفعوا",Math.max(0,f.ended-f.paid)],["داخل أسبوع السنوي",y.running],["ألغوا أسبوع السنوي",y.canceled],["سنوي تحول لمدفوع",b.trials_converted],["سنوي خلص وما دفع",b.trials_lost]];
+  $("trials").innerHTML=bars(S.map(([l,v])=>[l,v||0]),Math.max(1,...S.map(z=>z[1]||0)));
+}
+// مقاعد المؤسسين: نفس عداد السيرفر، ومعه كم مقعد راح لتجربة مجانية
+function drawSeats(){
+  const d=lastDash; if(!d||!lastBiz) return; const old=$("seats"); if(old) old.remove();
+  const n=d.founders||0,all=n+(d.founders_left||0),el=document.createElement("div"); el.className="k gold"; el.id="seats";
+  el.innerHTML=`<span>مقاعد المؤسسين</span><b class="num">${fmt(n)}</b><small>${esc(`باقي ${fmt(d.founders_left)}${d.founders_free?` · منها ${fmt(d.founders_free)} تجربة مجانية`:""} · زد ${fmt(d.founders_zid)}`)}</small><div class="meter"><i style="width:${all?Math.round(n*100/all):0}%"></i></div>`;
+  $("money").appendChild(el);
 }
 
 /* ===== أكلات الذكاء (ذاكرة البحث المشتركة) ===== */
@@ -347,6 +509,7 @@ async function loadFoods(t){
   if(!d||d.err||d.code){$("foods").innerHTML='<div class="empty">ذاكرة الأكلات ما تفعّلت للحين.</div>';return}
   const c=d.counts||{};
   $("fcount").textContent=`· تنتظر ${fmt(c.pending||0)} · معتمدة ${fmt(c.verified||0)} · وفّرت ${fmt(d.saved||0)} طلب ذكاء`;
+  foodWait=c.pending||0; drawTodo();
   const rows=d.rows||[];
   $("foods").innerHTML=rows.length?rows.map(r=>{
     const items=(r.result&&r.result.items)||[], alt=(r.alt&&r.alt.items)||null;
@@ -394,7 +557,7 @@ function drawCeo(){
   const R=[
     ["التثبيت الجديد","يرتفع بالتسويق والمسوّقين وصفحة المتجر",fmt(c.inst),delta(c.inst,c.inst_p,"n")],
     ["سجّلوا أول وجبة",`${fmt(c.ate)} من ${fmt(c.inst)} · الهدف 40٪`,p(act),delta(act,actP,"pt")],
-    ["نسبة الشراء",`${fmt(c.buy)} من ${fmt(c.inst)} · الهدف 15٪`,p(buy),delta(buy,buyP,"pt")],
+    ["نسبة الدفع",`${fmt(c.buy)} دفعوا أول مرة، و${fmt(c.inst)} ثبّتوا · الهدف 15٪`,p(buy),delta(buy,buyP,"pt")],
     ["الدخل الشهري المتكرر",ended?`ريال · تحويل التجربة ${pct(b.trials_converted,ended)}`:"ريال · تحويل التجربة يطلع بعد أول تجارب",sar(c.mrr),delta(+c.mrr,+c.mrr_p,"sar")],
     ["رجعوا بعد أسبوع",`${fmt(c.ret)} من ${fmt(c.ret_n)} ثبتوا قبل 8 إلى 14 يوم`,p(ret),delta(ret,retP,"pt")],
   ];
@@ -402,7 +565,7 @@ function drawCeo(){
   // وش تركز عليه: أول رقم تحت هدفه، وإلا أكبر نزول
   let f=null;
   if(c.inst>=5&&act!=null&&act<40) f=["سجّلوا أول وجبة",`${Math.round(act)}٪ بس سجلوا أكل. سهّل أول وجبة وخلها أسرع.`];
-  else if(c.inst>=5&&buy!=null&&buy<15) f=["نسبة الشراء",`${Math.round(buy)}٪ بس اشتروا. راجع متى تطلع صفحة الاشتراك وكيف تبان.`];
+  else if(c.inst>=5&&buy!=null&&buy<15) f=["نسبة الدفع",`${Math.round(buy)}٪ بس دفعوا. راجع متى تطلع صفحة الاشتراك وكيف تبان.`];
   else if(ret!=null&&retP!=null&&ret<retP) f=["الرجوع بعد أسبوع","نزل عن الأسبوع الماضي. شيّك التنبيهات والنصايح اليومية."];
   else if(c.inst<c.inst_p) f=["التثبيت الجديد","أقل من الأسبوع الماضي. ركّز على التسويق."];
   $("ceofocus").innerHTML=f?`ركّز هالأسبوع على <b>${esc(f[0])}</b>: ${esc(f[1])}`:"كل الأرقام على هدفها أو طالعة. كمّل.";
@@ -413,7 +576,7 @@ function drawCeo(){
 }
 
 /* ===== الفلوس والاشتراكات (admin_biz) ===== */
-const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي","sa.forma.app.plus.monthly.founder":"بلس شهري (مؤسسين)","sa.forma.app.plus.yearly.founder":"بلس سنوي (مؤسسين)","sa.forma.app.plus.weekly":"بلس أسبوعي"};
+const PROD={"sa.forma.app.founder":"عضوية المؤسس","sa.forma.app.plus.monthly":"بلس شهري","sa.forma.app.plus.yearly":"بلس سنوي","sa.forma.app.plus.monthly.founder":"بلس شهري (مؤسسين)","sa.forma.app.plus.yearly.founder":"بلس سنوي (مؤسسين)","sa.forma.app.plus.weekly":"بلس أسبوعي","sa.forma.app.trial3":"أول 3 أيام"};
 const sar=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:0});
 const sar2=n=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 let revData=[];
@@ -444,10 +607,10 @@ function renderBiz(b){
   const ended=(b.trials_converted||0)+(b.trials_lost||0);
   const ai=b.ai||{}, act=b.active_30d||0;
   const K=[
-    ["المبيعات كلها (ريال)",sar(b.gross_total),`الصافي تقريبا ${sar(b.gross_total*NET)} · ${fmt(b.payments)} دفعة`,"hot"],
+    ["المبيعات كلها (ريال)",sar(b.gross_total),`الصافي تقريبا ${sar(b.gross_total*NET)} · ${cnt(b.payments,"بيعة","بيعتين","بيعات")}`,"hot"],
     ["آخر 30 يوم (ريال)",sar(b.gross_30d),`اليوم ${sar(b.gross_today)} · أسبوع ${sar(b.gross_7d)}`],
     ["الدخل الشهري المتكرر",sar(b.mrr),`صافي ${sar(b.mrr*NET)} · بالسنة ${sar(b.mrr*12)}`,"gold"],
-    ["تحويل التجربة",ended?pct(b.trials_converted,ended):"—",ended?`${fmt(b.trials_converted)} دفعوا من ${fmt(ended)} خلصت تجربتهم`:`ما خلصت تجربة للحين · جارية ${fmt(b.subs_trial)}`],
+    ["تجربة السنوي تحولت",ended?pct(b.trials_converted,ended):"—",ended?`${fmt(b.trials_converted)} دفعوا من ${fmt(ended)} خلصت تجربتهم`:`ما خلصت تجربة للحين · جارية ${fmt(b.subs_trial)}`],
     ["استرجاع",fmt(b.refunds),`${sar(b.refunds_amount)} ريال`],
     ["تكلفة الذكاء 30 يوم (ريال)",sar2(ai.cost),`${sar2(act?ai.cost/act:0)} لكل مستخدم نشط · تقديري`],
   ];
@@ -463,19 +626,9 @@ function renderBiz(b){
 
   $("prods").innerHTML=(b.by_product||[]).map(p=>`<tr><td>${esc(PROD[p.product]||p.product)}</td><td class="n">${fmt(p.n)}${p.renews?` <small>(${fmt(p.renews)} تجديد)</small>`:""}</td><td class="n">${sar(p.gross)}</td></tr>`).join("")||'<tr><td class="empty" colspan="3">ما فيه دفعات للحين</td></tr>';
 
-  const S=[
-    ["مشتركين أسبوعي",b.subs_weekly],
-    ["مشتركين شهري",b.subs_monthly],
-    ["مشتركين سنوي",b.subs_yearly],
-    ["في التجربة الحين",b.subs_trial],
-    ["قفلوا التجديد",b.subs_ending],
-    ["خلص اشتراكهم (30 يوم)",b.subs_lost_30d],
-    ["تجارب بدأت",b.trials_total],
-    ["تحولت لمدفوع",b.trials_converted],
-    ["ألغوا أثناء التجربة",b.trials_canceled],
-    ["مؤسسين أبل",b.founders_apple],
-  ];
-  $("subs").innerHTML=bars(S.map(([l,v,x])=>[l,v||0,x]),Math.max(1,...S.map(x=>x[1]||0)));
+  const S=[["مؤسسين (مرة وحدة)",b.founders_apple],["أسبوعي",b.subs_weekly],["شهري",b.subs_monthly],["سنوي",b.subs_yearly],["خلص اشتراكهم (30 يوم)",b.subs_lost_30d]];
+  $("subs").innerHTML=bars(S.map(([l,v])=>[l,v||0]),Math.max(1,...S.map(x=>x[1]||0)));
+  lastBiz=b; drawTrials(); drawSeats();
 
   const f=b.funnel||{}, fi=f.installs||0;
   $("funnel").innerHTML=fi?bars([
@@ -484,16 +637,16 @@ function renderBiz(b){
     ["شاف شاشة أول وجبة",f.meal_view||0,pct(f.meal_view,fi)],
     ["سجّل أكل",f.meal||0,pct(f.meal,fi)],
     ["شاف صفحة الاشتراك",f.paywall||0,pct(f.paywall,fi)],
-    ["بدأ تجربة",f.trial||0,pct(f.trial,fi)],
+    ["بدأ تجربة مجانية",f.trial||0,pct(f.trial,fi)],
     ["شاف عرض المؤسسين",f.founder_offer||0,pct(f.founder_offer,fi)],
-    ["اشترى أو اشترك",f.bought||0,pct(f.bought,fi)],
+    ["دفع فعلا",f.bought||0,pct(f.bought,fi)],
   ],fi):'<div class="empty">ما فيه تثبيت آخر 30 يوم</div>';
 
   const vs=(b.by_version||[]).slice().sort((a,c)=>String(c.v).localeCompare(String(a.v),"en",{numeric:true}));
   $("byver").innerHTML=vs.map(x=>`<tr><td>نسخة ${esc(x.v)}</td><td class="n">${fmt(x.installs)}</td><td class="n">${fmt(x.saw)} <small>${pct(x.saw,x.installs)}</small></td><td class="n">${fmt(x.trial)} <small>${pct(x.trial,x.installs)}</small></td><td class="n">${fmt(x.bought)} <small>${pct(x.bought,x.installs)}</small></td></tr>`).join("")||'<tr><td class="empty" colspan="5">ما فيه بيانات</td></tr>';
 
   revData=b.rev_days||[]; drawRev();
-  lastBiz=b; drawCeo();
+  drawCeo();
 }
 /* ===== المحاسبة (admin_acct) ===== */
 let acct=null;
@@ -514,7 +667,7 @@ const fillSel=(el,opts)=>{const v=el.value,h=opts.map(([k,l])=>`<option value="$
 async function loadAcct(t){
   t=t||await token(); if(!t) return;
   try{const r=await fetch(`${URL_}/rest/v1/rpc/admin_acct`,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});
-    const a=await r.json(); if(!a||a.err||a.code) return; acct=a; drawAcct();
+    const a=await r.json(); if(!a||a.err||a.code) return; acct=a; drawAcct(); drawTodo();
   }catch(e){}
 }
 function drawAcct(){
@@ -603,9 +756,9 @@ async function pushState(){
   }
   if(Notification.permission==="denied") return nset("الإشعارات مقفلة. فعّلها من إعدادات الجوال للوحة فورما.",null);
   try{const r=await swReg();const s=await r.pushManager.getSubscription();
-    if(s&&Notification.permission==="granted") return nset("شغال ✓ يوصلك إشعار مع كل شراء.","جرّب",true);
+    if(s&&Notification.permission==="granted") return nset("شغال ✓ «💰 بيعة» يعني دفع، و«تجربة مجانية» يعني ما دفع شي.","جرّب",true);
   }catch(e){}
-  nset("يوصلك إشعار على جوالك أول ما أحد يشتري.","فعّل");
+  nset("يوصلك إشعار مع كل بيعة وكل تجربة، وعنوانه يقول أي وحدة منهم.","فعّل");
 }
 $("nbtn").onclick=async()=>{
   const b=$("nbtn"); if(b.disabled) return; b.disabled=true;
@@ -641,22 +794,19 @@ function drawUsers(){
   const PL={founder:["مؤسس","t-apple"],plus:["بلس","t-plus"],admin:["إدارة","t-zid"]};
   $("users").innerHTML=rows.map(u=>{
     const p=PL[u.plan];
-    const tag=p?`<span class="tag ${p[1]}">${p[0]}</span>`:'<span class="tag t-none">مجاني</span>';
+    const tag=u.plan==="plus"&&u.trial?'<span class="tag t-free">تجربة</span>':p?`<span class="tag ${p[1]}">${p[0]}</span>`:'<span class="tag t-none">مجاني</span>';
     return `<tr><td data-l="الاسم" style="font-weight:700">${u.name?esc(u.name):'<span style="color:var(--mute)">بدون اسم</span>'}</td><td data-l="الإيميل" style="direction:ltr;text-align:right">${esc(u.email)}</td><td data-l="العضوية">${tag}</td><td data-l="التسجيل" class="n">${esc(dt(u.created_at))}</td><td data-l="آخر نشاط" class="n">${esc(dt(u.last_seen))}</td></tr>`}).join("")||`<tr><td class="empty">${users.length?"ما فيه نتيجة":"ما فيه حسابات للحين"}</td></tr>`;
 }
 $("uq").addEventListener("input",drawUsers);
 
-const bars=(rows,max)=>rows.map(([l,v,extra])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><i style="width:${max?Math.max(2,Math.round(v*100/max)):0}%"></i></div><span class="v">${fmt(v)}${extra?` <small>${esc(extra)}</small>`:""}</span></div>`).join("");
+const bars=(rows,max)=>rows.map(([l,v,extra])=>`<div class="bar"><span>${esc(l)}</span><div class="tr"><i style="width:${max&&v?Math.max(2,Math.round(v*100/max)):0}%"></i></div><span class="v">${fmt(v)}${extra?` <small>${esc(extra)}</small>`:""}</span></div>`).join("");
 
 function render(d){
-  $("title").textContent = d.sales_today>0 ? `${fmt(d.sales_today)} شراء اليوم 🎉` : `${fmt(d.installs_today)} تثبيت اليوم، و${fmt(d.active_today)} نشطين`;
+  lastDash=d;
+  $("title").textContent = d.sales_today>0 ? `${cnt(d.sales_today,"بيعة","بيعتين","بيعات")} اليوم 🎉` : `${fmt(d.installs_today)} تثبيت اليوم، و${fmt(d.active_today)} نشطين`;
   $("stamp").textContent="آخر تحديث "+new Date().toLocaleTimeString(LOC,{hour:"numeric",minute:"2-digit"})+" · يتحدث كل دقيقة";
-  const seats=(d.founders||0)+(d.founders_left||0);
   const perUser=d.active_7d?(d.opens_7d/d.active_7d).toFixed(1):"0";
   const K=[
-    ["مبيعات أبل",fmt(d.sales_total),`اليوم ${fmt(d.sales_today)} · أسبوع ${fmt(d.sales_7d)}`,"hot"],
-    ["المؤسسين",fmt(d.founders),`زد ${fmt(d.founders_zid)} · باقي ${fmt(d.founders_left)} مقعد`,"gold",seats?d.founders/seats:0],
-    ["بلس فعّال",fmt(d.plus_active),`مع اللي في التجربة · كل الاشتراكات ${fmt(d.plus_total)}`,"gold"],
     ["تثبيت الآيفون",fmt(d.installs),`اليوم ${fmt(d.installs_today)} · أسبوع ${fmt(d.installs_7d)}`],
     ["نشطين",fmt(d.active_7d),`اليوم ${fmt(d.active_today)} · 7 أيام · شهر ${fmt(d.active_30d)}`],
     ["فتح التطبيق",perUser,`مرة لكل مستخدم بالأسبوع (${fmt(d.opens_7d)} فتحة)`],
@@ -677,7 +827,7 @@ function render(d){
   $("vers").innerHTML=vs.length?bars(vs.map(x=>["نسخة "+x.ver,x.users]),vsmax):'<div class="empty">ما فيه بيانات</div>';
 
   $("recent").innerHTML=(d.recent||[]).map(r=>{
-    const tag=r.plan?`<span class="tag ${r.plan==="plus"?"t-plus":r.source==="apple"?"t-apple":"t-zid"}">${r.plan==="plus"?"بلس":r.source==="apple"?"مؤسس أبل":"مؤسس زد"}</span>${r.offer_code?` <span class="tag t-none" style="direction:ltr">${esc(r.offer_code)}</span>`:""}`:'<span class="tag t-none">بدون</span>';
+    const tag=r.trial?'<span class="tag t-free">تجربة مجانية</span>':r.plan&&r.plan!=="basic"?`<span class="tag ${r.plan==="plus"?"t-plus":r.source==="apple"?"t-apple":"t-zid"}">${r.plan==="plus"?"بلس":r.source==="apple"?"مؤسس أبل":"مؤسس زد"}</span>${r.offer_code?` <span class="tag t-none" style="direction:ltr">${esc(r.offer_code)}</span>`:""}`:'<span class="tag t-none">بدون</span>';
     return `<tr><td data-l="الإيميل" style="direction:ltr;text-align:right">${esc(r.email)}</td><td data-l="العضوية">${tag}</td><td data-l="التسجيل" class="n">${esc(dt(r.created_at))}</td><td data-l="التفعيل" class="n">${esc(dt(r.activated_at))}</td><td data-l="آخر دخول" class="n">${esc(dt(r.last_sign_in_at))}</td></tr>`}).join("")||'<tr><td class="empty">ما فيه حسابات للحين</td></tr>';
 
   $("ret").innerHTML=(d.retention||[]).slice(0,10).map(r=>`<tr><td>${esc(dshort(r.d0))}</td><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.d1)} <small>${pct(r.d1,r.n)}</small></td><td class="n">${fmt(r.d7)} <small>${pct(r.d7,r.n)}</small></td></tr>`).join("")||'<tr><td class="empty" colspan="4">ما فيه بيانات</td></tr>';
@@ -686,23 +836,24 @@ function render(d){
 
   $("errs").innerHTML=(d.errors||[]).length?(d.errors).map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="direction:ltr;text-align:left;font-size:13px;overflow-wrap:anywhere">${esc(e.message)}</div><small style="color:var(--mute)">${fmt(e.times)} مرة · ${fmt(e.devices)} جهاز · نسخة ${esc(e.last_ver)}</small></div>`).join(""):'<div class="empty">ما فيه أعطال ✓</div>';
 
-  chartData=d.days||[]; hourData=d.hours||[]; draw(); drawHours();
+  chartData=d.days||[]; hourData=d.hours||[]; draw(); drawHours(); drawSeats(); drawTodo();
 }
 
 let chartData=[], hourData=[]; const s=$("chart"), hs=$("hours");
 function draw(){
   const W=s.clientWidth,H=s.clientHeight,days=chartData; if(!W||!days.length) return;
-  const pad={t:18,b:26,l:8,r:30}, n=days.length, bw=(W-pad.l-pad.r)/n;
+  const pad={t:34,b:26,l:8,r:30}, n=days.length, bw=(W-pad.l-pad.r)/n;
   const max=Math.max(4,...days.map(x=>Math.max(x.active,x.installs)));
   const y=v=>pad.t+(H-pad.t-pad.b)*(1-v/max);
   let g="";
   for(const v of [max,Math.round(max/2)]) g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="#223036"/><text x="${W-4}" y="${y(v)+4}" fill="#91a3a3" font-size="11" text-anchor="end">${v}</text>`;
   days.forEach((x,i)=>{
     const X=W-pad.r-(i+1)*bw; // يمين لليسار: أقدم يوم يمين
-    const w=Math.max(2,bw*.7), ox=X+(bw-w)/2, buys=(x.sales||0)+(x.subs||0);
-    g+=`<rect x="${ox}" y="${y(x.active)}" width="${w}" height="${H-pad.b-y(x.active)}" rx="2" fill="#5fe0c0" opacity=".85"><title>${x.d}: ${x.active} active, ${x.installs} installs, ${x.sales} founders, ${x.subs||0} plus, ${x.food} food</title></rect>`;
+    const w=Math.max(2,bw*.7), ox=X+(bw-w)/2, buys=x.sales||0, free=x.trials||0;
+    g+=`<rect x="${ox}" y="${y(x.active)}" width="${w}" height="${H-pad.b-y(x.active)}" rx="2" fill="#5fe0c0" opacity=".85"><title>${x.d}: ${x.active} active, ${x.installs} installs, ${buys} sales, ${free} free trials, ${x.food} food</title></rect>`;
     g+=`<rect x="${ox+w*.2}" y="${y(x.installs)}" width="${w*.6}" height="${H-pad.b-y(x.installs)}" rx="2" fill="#3a6b60"/>`;
-    if(buys>0) g+=`<circle cx="${ox+w/2}" cy="${y(x.active)-9}" r="5" fill="#ff7a3d"/>${W>520?`<text x="${ox+w/2}" y="${y(x.active)-17}" fill="#ff7a3d" font-size="11" text-anchor="middle">${buys}</text>`:""}`;
+    if(buys>0) g+=`<circle cx="${ox+w/2}" cy="${y(x.active)-9}" r="5" fill="#ff7a3d"/>${W>520?`<text x="${ox+w/2}" y="${y(x.active)-(free>0?30:17)}" fill="#ff7a3d" font-size="11" text-anchor="middle">${buys}</text>`:""}`;
+    if(free>0) g+=`<circle cx="${ox+w/2}" cy="${y(x.active)-(buys>0?22:9)}" r="4" fill="none" stroke="#e7c27a" stroke-width="2"/>`;
     const every=W<520?7:5;
     if(i%every===0||(i===n-1&&i%every>=every/2)) g+=`<text x="${ox+w/2}" y="${H-8}" fill="#91a3a3" font-size="11" text-anchor="middle">${dshort(x.d)}</text>`;
   });

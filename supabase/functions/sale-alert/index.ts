@@ -17,22 +17,33 @@ async function keys() {
   return (await db.from("push_keys").select("pub,priv").eq("id", 1).single()).data!;
 }
 
-const LABEL: Record<string, string> = {
-  founder: "عضوية مؤسس",
-  plus: "اشتراك بلس جديد",
-  renew: "تجديد بلس",
-  manual: "عضوية مؤسس يدوية",
-  basic: "تفعيل كود",
-  trial: "بدأ تجربة بلس المجانية",
-  convert: "التجربة تحولت لاشتراك مدفوع",
-  cancel: "قفل التجديد التلقائي لبلس",
-  refund: "أبل رجّعت المبلغ",
+const PROD: Record<string, string> = {
+  "sa.forma.app.founder": "عضوية مؤسس", "sa.forma.app.plus.weekly": "بلس أسبوعي", "sa.forma.app.plus.monthly": "بلس شهري", "sa.forma.app.plus.yearly": "بلس سنوي",
+  "sa.forma.app.plus.monthly.founder": "بلس شهري (مؤسس)", "sa.forma.app.plus.yearly.founder": "بلس سنوي (مؤسس)",
 };
-const TITLE: Record<string, string> = {
-  founder: "شراء جديد 🎉", plus: "شراء جديد 🎉", manual: "شراء جديد 🎉", convert: "اشتراك جديد 🎉",
-  renew: "تجديد اشتراك 🔁", trial: "تجربة جديدة", basic: "تفعيل جديد", cancel: "إلغاء تجديد", refund: "استرجاع مبلغ",
-};
-const from = (src: string | null) => (src === "apple" ? "من أبل" : src === "zid" ? "من زد" : src ? "من " + src : "");
+const SALE = ["founder", "plus", "renew", "convert"];
+// بيعة، بيعتين، 3 بيعات، 11 بيعة
+const cnt = (n: number, one: string, two: string, few: string) => (n === 1 ? one : n === 2 ? two : `${n} ${n <= 10 ? few : one}`);
+
+// العنوان يفرق من أول كلمة: «💰 بيعة» دفع، و«تجربة مجانية» ما دفع شي
+function message(kind: string, l: any, today: number) {
+  const prod = PROD[l?.product] || (kind === "founder" ? "عضوية مؤسس" : "بلس");
+  const free3 = String(l?.product || "").endsWith(".trial3");
+  const amt = Number(l?.price) > 0 ? `${Number(l.price).toFixed(2)} ${!l.currency || l.currency === "SAR" ? "ريال" : l.currency}` : "";
+  const nth = today ? ` · رقم ${today} اليوم` : "";
+  if (free3 && SALE.includes(kind)) kind = "trial";
+  switch (kind) {
+    case "founder": case "plus": return { title: `💰 بيعة${amt ? ": " + amt : " جديدة"}`, body: prod + nth };
+    case "convert": return { title: `💰 بيعة${amt ? ": " + amt : " جديدة"}`, body: `${prod}، دفع بعد التجربة${nth}` };
+    case "renew": return { title: `💰 تجديد${amt ? ": " + amt : ""}`, body: prod + nth };
+    case "trial": return { title: "تجربة مجانية (ما دفع)", body: free3 ? "بدأ أول 3 أيام" : `بدأ أسبوع مجاني، وبعده ${prod}${amt ? " " + amt : ""}` };
+    case "cancel": return { title: "إلغاء تجديد", body: l?.trial ? `ألغى وهو في التجربة (${prod})` : prod };
+    case "refund": return { title: `استرجاع${amt ? ": " + amt : " مبلغ"}`, body: `أبل رجّعت المبلغ (${prod})` };
+    case "manual": return { title: "عضوية يدوية (بدون دفع)", body: "عضوية مؤسس" };
+    case "basic": return { title: "تفعيل كود", body: "من متجر زد" };
+    default: return { title: "لوحة فورما", body: kind };
+  }
+}
 
 async function push(sub: any, payload: string) {
   try {
@@ -61,7 +72,7 @@ Deno.serve(async (req) => {
     if (!s) return json({ err: "nosub" });
     if (Date.now() - Number(s.last_test || 0) < 60e3) return json({ err: "wait" });
     await db.from("admin_push").update({ last_test: Date.now() }).eq("endpoint", s.endpoint);
-    const ok = await push(s, JSON.stringify({ title: "لوحة فورما", body: "تنبيه الشراء شغال. أول ما أحد يشتري يوصلك إشعار.", url: ADMIN, tag: "forma-sale-test" }));
+    const ok = await push(s, JSON.stringify({ title: "لوحة فورما", body: "شغال. «💰 بيعة» يعني دفع، و«تجربة مجانية» يعني ما دفع شي.", url: ADMIN, tag: "forma-sale-test" }));
     return json(ok ? { ok: true } : { err: "send" });
   }
 
@@ -72,20 +83,28 @@ Deno.serve(async (req) => {
   if (!rows || !rows.length) return json({ sent: 0 });
   rows.sort((a: any, b: any) => a.id - b.id);
 
-  // عدد مشتريات اليوم بتوقيت الرياض
+  // المنتج والمبلغ من سطر العضوية
+  const { data: lic } = await db.from("licenses").select("hash,product,price,currency,trial").in("hash", rows.map((x: any) => x.hash));
+  const by = new Map((lic || []).map((l: any) => [l.hash, l]));
+  const isTrial = (x: any) => x.kind === "trial" || String((by.get(x.hash) as any)?.product || "").endsWith(".trial3");
+
+  // بيعات اليوم بتوقيت الرياض: دفعات حقيقية من أبل بس، بدون التجارب
   const r = new Date(Date.now() + 3 * 3600e3);
   const dayStart = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate()) - 3 * 3600e3).toISOString();
-  const { count } = await db.from("sale_alerts").select("id", { count: "exact", head: true })
-    .gte("created_at", dayStart).in("kind", ["founder", "plus", "renew", "manual", "convert"]);
-  const today = count ? ` · رقم ${count} اليوم` : "";
+  const { count } = await db.from("iap_payments").select("tx", { count: "exact", head: true })
+    .eq("env", "Production").neq("kind", "trial").gt("price", 0).is("revoked_at", null).gte("at", dayStart);
 
-  const msgs = rows.length > 3
-    ? [{ title: `${rows.length} تحديثات جديدة`, body: rows.map((x: any) => LABEL[x.kind] || x.kind).join("، "), tag: "forma-sale-many" }]
-    : rows.map((x: any) => ({
-        title: TITLE[x.kind] || "لوحة فورما",
-        body: [LABEL[x.kind] || x.kind, from(x.source)].filter(Boolean).join(" ") + (["cancel", "refund", "trial"].includes(x.kind) ? "" : today),
-        tag: "forma-sale-" + x.id,
-      }));
+  let msgs: { title: string; body: string; tag: string }[];
+  if (rows.length > 3) {
+    const free = rows.filter(isTrial).length;
+    const sold = rows.filter((x: any) => SALE.includes(x.kind) && !isTrial(x)).length;
+    const rest = rows.length - free - sold;
+    msgs = [{
+      title: sold ? `💰 ${cnt(sold, "بيعة", "بيعتين", "بيعات")}` : free ? `${cnt(free, "تجربة مجانية", "تجربتين مجانية", "تجارب مجانية")} (ما دفعوا)` : "تحديثات جديدة",
+      body: [sold && free ? cnt(free, "تجربة مجانية", "تجربتين مجانية", "تجارب مجانية") : "", rest ? cnt(rest, "تحديث ثاني", "تحديثين ثانية", "تحديثات ثانية") : ""].filter(Boolean).join("، ") || "افتح اللوحة للتفاصيل",
+      tag: "forma-sale-many",
+    }];
+  } else msgs = rows.map((x: any) => ({ ...message(x.kind, by.get(x.hash), count || 0), tag: "forma-sale-" + x.id }));
 
   const { data: subs } = await db.from("admin_push").select("*");
   let sent = 0;
