@@ -95,7 +95,9 @@ select:focus{outline:2px solid var(--mint);outline-offset:2px}
 button.ghost.del{color:var(--red)}
 h3{font-size:15px;margin:18px 0 6px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.n{text-align:start}.stack td:empty{display:none}.stack td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mute)}}
-nav.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) 0 8px;border-bottom:1px solid var(--line)}
+/* شريط ثابت ورا الساعة، والتبويبات توقف تحته. بدونه كان مكان الساعة ينحسب مرتين ويطلع فراغ فوق التبويبات */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg);z-index:6}
+nav.tabs{position:sticky;top:env(safe-area-inset-top);z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
 nav.tabs button{background:transparent;color:var(--mute);min-height:44px;padding:0 4px;font-size:15px;font-weight:600;border-radius:12px}
 nav.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--deep)}
 .when{color:var(--mute);font-size:14px;margin:14px 0 0}
@@ -418,7 +420,8 @@ function go(t,top){
   TABS.forEach(x=>{$("t-"+x).hidden=x!==t});
   [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
   try{sessionStorage.setItem(TK,t)}catch(e){}
-  if(top) scrollTo(0,Math.min(scrollY,$("tabs").offsetTop));
+  // مكان التبويبات الأصلي من السطر اللي فوقها، لأن offsetTop يتغير وهي واقفة فوق، فكان التبويب يفتح من النص
+  if(top) scrollTo(0,Math.min(scrollY,$("stamp").getBoundingClientRect().bottom+scrollY+10-(parseFloat(getComputedStyle($("tabs")).top)||0)));
 }
 $("tabs").onclick=e=>{const b=e.target.closest("button[data-t]"); if(b) go(b.dataset.t,true)};
 let tab0="today"; try{tab0=sessionStorage.getItem(TK)||"today"}catch(e){} go(tab0);
