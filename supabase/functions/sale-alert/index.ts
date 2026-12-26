@@ -1,5 +1,5 @@
 // FORMA: إشعار الشراء لجوالات جواد وفواز (صفحة admin).
-// يصحيه التريقر sale_alert على licenses. ينشر بدون JWT: أي نداء يرسل بس الصفوف اللي ما انرسلت في sale_alerts.
+// يصحيه التريقر sale_alert على licenses، و _watch_run (إنذار الخراب وتقييم المتجر). ينشر بدون JWT: أي نداء يرسل بس الصفوف اللي ما انرسلت في sale_alerts.
 // مفاتيح VAPID نفس push-tick (جدول push_keys)، وتنولد هنا لو ما كانت موجودة.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -57,6 +57,33 @@ async function push(sub: any, payload: string) {
   }
 }
 
+// إنذار الخراب (جدول watch_alerts، يكتبه _watch_run كل 15 دقيقة). نفس الفكرة: ترسل بس اللي ما انرسل
+async function watch() {
+  const { data: rows } = await db.from("watch_alerts").update({ sent_at: new Date().toISOString() })
+    .is("sent_at", null).gte("at", new Date(Date.now() - 6 * 3600e3).toISOString()).select("*");
+  if (!rows || !rows.length) return 0;
+  const { data: subs } = await db.from("admin_push").select("*");
+  let sent = 0;
+  for (const s of subs || []) for (const w of rows) {
+    if (await push(s, JSON.stringify({ title: w.title, body: w.body, url: ADMIN, tag: "forma-watch-" + w.key }))) sent++;
+  }
+  return sent;
+}
+
+// تقييم المتجر السعودي من صفحة أبل العامة، مرة باليوم
+async function rating() {
+  const d = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const { count } = await db.from("app_rating").select("d", { count: "exact", head: true }).eq("d", d);
+  if (count) return;
+  try {
+    const r = await fetch("https://itunes.apple.com/lookup?id=6840184385&country=sa", { signal: AbortSignal.timeout(8000) });
+    const a = (await r.json())?.results?.[0];
+    if (a && Number.isFinite(a.userRatingCount)) {
+      await db.from("app_rating").upsert({ d, avg: Math.round((a.averageUserRating || 0) * 100) / 100, n: a.userRatingCount });
+    }
+  } catch (_) { /* نعيدها المرة الجاية */ }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const k = await keys();
@@ -76,11 +103,14 @@ Deno.serve(async (req) => {
     return json(ok ? { ok: true } : { err: "send" });
   }
 
+  const watched = await watch();
+  await rating();
+
   // الصفوف الجديدة (نعلّمها مرسلة قبل الإرسال عشان ما تتكرر لو انصحت الدالة مرتين)
   const since = new Date(Date.now() - 3600e3).toISOString();
   const { data: rows } = await db.from("sale_alerts").update({ sent_at: new Date().toISOString() })
     .is("sent_at", null).gte("created_at", since).select("*");
-  if (!rows || !rows.length) return json({ sent: 0 });
+  if (!rows || !rows.length) return json({ sent: 0, watched });
   rows.sort((a: any, b: any) => a.id - b.id);
 
   // المنتج والمبلغ من سطر العضوية
