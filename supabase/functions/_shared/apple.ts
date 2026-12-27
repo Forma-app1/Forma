@@ -11,7 +11,7 @@ export const SUBS = ["sa.forma.app.plus.yearly", "sa.forma.app.plus.monthly", "s
 export const LIST: Record<string, number> = {
   "sa.forma.app.founder": 34.99,
   "sa.forma.app.plus.monthly": 14.99,
-  "sa.forma.app.plus.yearly": 89.99,
+  "sa.forma.app.plus.yearly": 79.99,
   "sa.forma.app.plus.monthly.founder": 9.99,
   "sa.forma.app.plus.yearly.founder": 59.99,
   "sa.forma.app.plus.weekly": 12.99,

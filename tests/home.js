@@ -55,14 +55,14 @@ module.exports = async function home() {
       await page.route(/supabase\.co/, r => {
         const b = r.request().postData() || ""; page.sent.push(b);
         const hit = /promo_lookup/.test(r.request().url());
-        return r.fulfill({ status: hit && reply === 500 ? 500 : 200, contentType: "application/json", body: hit ? JSON.stringify(/"ZZ"/.test(b) ? { ok: true, name: "ZZ", yearly: "ZZZZ", weekly: "ZZZZ7", yearly_sar: 85, weekly_sar: 6.99 } : { ok: false }) : "null" });
+        return r.fulfill({ status: hit && reply === 500 ? 500 : 200, contentType: "application/json", body: hit ? JSON.stringify(/"ZZ"/.test(b) ? { ok: true, name: "ZZ", yearly: "ZZZZ", weekly: "ZZZZ7", yearly_sar: 69.99, weekly_sar: 6.99 } : { ok: false }) : "null" });
       });
       await page.goto(base + path, { waitUntil: "load" }); await page.waitForTimeout(400);
       return { ctx, page };
     };
     t = await go("go/?ZZ", IPHONE);
     check("marketer link: two-letter code opens both Apple codes", (await t.page.getAttribute("#ya", "href")) === "https://apps.apple.com/redeem?ctx=offercodes&id=6840184385&code=ZZZZ" && (await t.page.getAttribute("#wa", "href")).endsWith("code=ZZZZ7"));
-    check("marketer link: shows both prices", (await t.page.innerText("#yp")) === "85" && (await t.page.innerText("#wp")) === "6.99");
+    check("marketer link: shows both prices", (await t.page.innerText("#yp")) === "69.99" && (await t.page.innerText("#wp")) === "6.99");
     check("marketer link: no sideways scroll, no errors", await t.page.evaluate(() => document.documentElement.scrollWidth <= 390) && !t.page.errors.length, t.page.errors.join(" | ")); await t.ctx.close();
     t = await go("go/?zz&utm_source=x", IPHONE);
     check("marketer link: lowercase and extra tags still work", await t.page.isVisible("#y")); await t.ctx.close();
