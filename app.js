@@ -116,7 +116,7 @@ function saveLocal(){if(!PF.saveJSON(STORE,S))toast("ما قدرنا نحفظ. �
 function save(){S._ts=Date.now();saveLocal();if(CL)CL.sync.changed();pingUsage()}
 const day=k=>(S.days[k]=S.days[k]||{food:[],weight:null});
 /* عداد الاستخدام: يرسل مرة باليوم، ويتحدث لو سجّل أكل أو تمرين. النسخة الخاصة ما ترسل */
-const VER="5.0.13";
+const VER="5.0.14";
 function pingUsage(){
   if(!CL||!CL.ping||CFG.store)return;
   try{if(navigator.onLine===false)return;
@@ -640,7 +640,7 @@ function refreshPlan(force){if(!CL||!CL.info||!(CL.active()||CL.acc()))return ap
   CL.info().then(r=>{if(!r)return;applyGold();if(tab==="settings"||tab==="today")render()})}
 function refreshSeats(){if(!CL||!CL.foundersLeft||CL.active()||!window.FORMA_TRIAL)return;
   CL.foundersLeft().then(n=>{if(n==null||n===seatsLeft)return;seatsLeft=n;const el=$("#fndSeats");if(el)el.textContent=seatsTxt()})}
-const seatsTxt=()=>seatsLeft==null?"أول 100 مشترك":seatsLeft>0?`باقي ${seatsLeft} من 100`:"اكتملت";
+const seatsTxt=()=>seatsLeft==null?"أول 70 مشترك":seatsLeft>0?`باقي ${seatsLeft} من 70`:"اكتملت";
 function trialCard(){const T=window.FORMA_TRIAL,l=T&&T.left();if(l==null)return "";const d=Math.ceil(l/864e5);
   const free=l>0?(d<=1?" آخر يوم مجاني.":d===2?" باقي يومين مجانا.":" باقي "+d+" أيام مجانا."):"";
   if(seatsLeft===0)return `<a class="trial" href="${T.buy}" target="_blank" rel="noopener"><span><b>اشترِ فورما مرة وحدة</b><small>بدون اشتراك، وكل بياناتك تبقى معك.${free}</small></span><i>اشترِ ‹</i></a>`;
