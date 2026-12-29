@@ -73,6 +73,23 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   return r.json().catch(() => null);
 }
 
+// اسم عرض المسوّق (offerType 3 = Offer Code) من كل عمليات الاشتراك، مو من العملية الأخيرة بس.
+// كذا ينحفظ لو اشترى بدون حساب، أو كان الدفع بالكود بعد أيام مجانية. وبعد ما ينحفظ، كل التجديدات تنحسب له.
+export const offerOf = (list: any[]): string | null => {
+  const o = list.filter((t) => Number(t.offerType) === 3 && t.offerIdentifier).sort((a, b) => Number(a.purchaseDate) - Number(b.purchaseDate)).pop();
+  return o ? String(o.offerIdentifier).slice(0, 64) : null;
+};
+async function tagOffer(hash: string, list: any[]) {
+  const offer = offerOf(list);
+  if (!offer) return;
+  const r = await fetch(`${SB}/rest/v1/licenses?hash=eq.${encodeURIComponent(hash)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", apikey: SERVICE, Authorization: "Bearer " + SERVICE },
+    body: JSON.stringify({ offer_code: offer }),
+  });
+  if (!r.ok) throw new Error("offer " + r.status);
+}
+
 const iso = (ms: unknown) => (ms ? new Date(Number(ms)).toISOString() : null);
 const isTrial = (t: any) => t.offerDiscountType === "FREE_TRIAL" || (Number(t.offerType) === 1 && Number(t.price || 0) === 0);
 const priceOf = (t: any) => (isTrial(t) ? 0 : t.price != null ? Number(t.price) / 1000 : LIST[t.productId] ?? 0);
@@ -155,6 +172,7 @@ export async function syncCustomer(txId: string, quiet = false) {
         p_revoked_at: !live.length ? iso(last.revocationDate) : null,
         p_quiet: quiet,
       });
+      await tagOffer("apple-sub:" + orig, list);
       out.push("sub:" + orig);
     } else {
       await rpc("iap_sync_buy", {
@@ -167,6 +185,7 @@ export async function syncCustomer(txId: string, quiet = false) {
         p_revoked_at: iso(last.revocationDate),
         p_quiet: quiet,
       });
+      await tagOffer("apple:" + orig, list);
       out.push("buy:" + orig);
     }
   }
