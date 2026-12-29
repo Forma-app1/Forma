@@ -729,7 +729,7 @@ async function loadAcct(t){
 function drawAcct(){
   const a=acct, pr=+a.profit, got=(+a.apple_in)+(+a.income);
   const K=[[pr<0?"الخسارة للحين":"الربح",neg(pr),"بالريال، بعد كل المصاريف",pr<0?"neg":"pos"],
-    ["وصل البنك",sar2(got),"من أبل وغيرها"],
+    ["في حساب فورما",neg(a.cash==null?got:a.cash),`وصل ${sar2(got)}، والباقي انصرف أو رجع لصاحبه`],
     ["بالطريق من أبل",sar2(a.way),"صافي مبيعات ما تحولت"],
     ["معلّق",sar2(a.pending),"ما ينحسب ربح لين يوصل"]];
   $("akpi").innerHTML=K.map(([l,v,s,c])=>`<div class="k${c?" "+c:""}"><span>${esc(l)}</span><b class="num">${esc(v)}</b><small>${esc(s)}</small></div>`).join("");
@@ -742,15 +742,15 @@ function drawAcct(){
     const done=p.received!=null;
     $("apayh").textContent=done?"آخر تحويل من أبل":"التحويل الجاي من أبل";
     $("apay").innerHTML=ln(done?"وصل":"المتوقع يوصل",done?p.received:p.expected,`مبيعات ${dlong(p.d_from)} إلى ${dlong(p.d_to)} · يوصل تقريبا ${dlong(p.pay_on)}`)
-      +(+p.extra?ln("دخل ثاني وصل",p.extra):"")+ln("عمولة المسوّقين",-p.comm)+ln("مصاريف ترجع لأصحابها",-(+p.back1+ +p.back2+ +p.rev))+ln("الباقي للقسمة",p.left,"",1)
+      +(+p.extra?ln("دخل ثاني وصل",p.extra):"")+ln("عمولة المسوّقين",-p.comm)+ln("المصاريف اللي تنخصم",-(+p.back1+ +p.back2+ +p.rev))+ln("الباقي للقسمة",p.left,"",1)
       +ln(`مجموع اللي ل${a.p1_name}`,p.p1,+p.back1?`منها ${sar2(p.back1)} مصاريفه`:"",1)+ln(`مجموع اللي ل${a.p2_name}`,p.p2,+p.back2?`منها ${sar2(p.back2)} مصاريفه`:"",1)
       +(+p.carry?ln("عجز يترحل للشهر الجاي",-p.carry):"")
       +`<p class="hint" style="margin:10px 0 0">عمولة المسوّقين تندفع قبل ${esc(dlong(addDays(p.pay_on,7)))}، والقسمة قبل ${esc(dlong(addDays(p.pay_on,10)))}.${+a.promo_left?` باقي على ${esc(a.p2_name)} للترويج ${esc(sar2(a.promo_left))} ريال.`:""}</p>`;
   } else $("apay").innerHTML='<div class="empty">ما فيه تحويل قريب</div>';
   const E=a.expense_rows||[];
   $("aecount").textContent=`${fmt(E.length)} · ${sar2(a.expenses)} ريال`;
-  $("aexp").innerHTML=E.map(x=>`<div class="erow"><b>${esc(x.item)}</b><span class="a num">${esc(sar2(x.amount))}</span><small>${esc(dlong(x.at))} · دفعها ${esc(who(x.by))} · ${esc(KND[x.kind]||x.kind)} · ${esc(DED[x.deduct]||"")}${x.note?` · ${esc(x.note)}`:""}</small>
-    <div class="acts"><button class="ghost" data-id="${+x.id}" data-a="rc">${x.receipt?"الإيصال موجود ✓":"الإيصال ناقص"}</button>${x.deduct==="open"?`<button class="ghost" data-id="${+x.id}" data-a="ok">اتفقنا، يرجع لصاحبه</button>`:""}<button class="ghost del" data-id="${+x.id}" data-a="del">احذف</button></div></div>`).join("")||'<div class="empty">ما فيه مصاريف</div>';
+  $("aexp").innerHTML=E.map(x=>`<div class="erow"><b>${esc(x.item)}</b><span class="a num">${esc(sar2(x.amount))}</span><small>${esc(dlong(x.at))} · دفعها ${esc(who(x.by))} · ${esc(KND[x.kind]||x.kind)} · ${esc(x.repaid?`رجعت له ${dlong(x.repaid)}`:DED[x.deduct]||"")}${x.note?` · ${esc(x.note)}`:""}</small>
+    <div class="acts"><button class="ghost" data-id="${+x.id}" data-a="rc">${x.receipt?"الإيصال موجود ✓":"الإيصال ناقص"}</button>${x.deduct==="open"?`<button class="ghost" data-id="${+x.id}" data-a="ok">اتفقنا، يرجع لصاحبه</button>`:""}${x.deduct==="yes"&&x.by!=="rev"?`<button class="ghost" data-id="${+x.id}" data-a="rp">${x.repaid?"رجعت له ✓":"رجّعناها له"}</button>`:""}<button class="ghost del" data-id="${+x.id}" data-a="del">احذف</button></div></div>`).join("")||'<div class="empty">ما فيه مصاريف</div>';
   const M=a.marketers||[];
   $("amk").innerHTML=M.map(m=>`<div class="ln"><span>${esc(m.name)} <span class="num" style="color:var(--mute)">${esc(m.code)}</span><small>${m.pct==null?"⚠ النسبة ما تحددت":`${+(m.pct*100).toFixed(2)}٪ من ${m.base==="all"?"كل المبيعات":"مبيعات كوده"}، ${m.of==="gross"?"من السعر":"من الصافي"}`} · ${fmt(m.sales)} بيعة بكوده${+m.paid?` · دفعنا له ${esc(sar2(m.paid))}`:""}</small></span><b class="num">${esc(neg(m.due-m.paid))}</b></div>`).join("")||'<div class="empty">ما فيه مسوّقين</div>';
   drawDeals();
@@ -783,7 +783,7 @@ $("am").onsubmit=async e=>{e.preventDefault(); const ps=$("amp").value.trim(), p
 $("aexp").onclick=async e=>{const b=e.target.closest("button[data-a]"); if(!b||b.disabled) return; const x=(acct.expense_rows||[]).find(r=>r.id===+b.dataset.id); if(!x) return;
   if(b.dataset.a==="del"&&!b.dataset.sure){b.dataset.sure="1";b.textContent="متأكد؟ اضغط مرة ثانية";return}
   b.disabled=true;
-  try{await rpc("admin_acct_expense_set",{p_id:x.id,...(b.dataset.a==="rc"?{p_receipt:!x.receipt}:b.dataset.a==="ok"?{p_deduct:"yes"}:{p_delete:true})}); await loadAcct()}catch(err){b.disabled=false;b.textContent="ما انحفظ، جرّب"}};
+  try{await rpc("admin_acct_expense_set",{p_id:x.id,...(b.dataset.a==="rc"?{p_receipt:!x.receipt}:b.dataset.a==="ok"?{p_deduct:"yes"}:b.dataset.a==="rp"?{p_repaid:!x.repaid}:{p_delete:true})}); await loadAcct()}catch(err){b.disabled=false;b.textContent="ما انحفظ، جرّب"}};
 const rs=$("rev");
 function drawRev(){
   const W=rs.clientWidth,H=rs.clientHeight,days=revData; if(!W||!days.length) return;
