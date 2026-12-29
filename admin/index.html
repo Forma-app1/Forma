@@ -544,11 +544,12 @@ function drawTrials(){
   const S=[["داخل أول 3 أيام",f.running],["خلصت أيامهم وما دفعوا",Math.max(0,f.ended-f.paid)],["داخل أسبوع السنوي",y.running],["ألغوا أسبوع السنوي",y.canceled],["سنوي تحول لمدفوع",b.trials_converted],["سنوي خلص وما دفع",b.trials_lost]];
   $("trials").innerHTML=bars(S.map(([l,v])=>[l,v||0]),Math.max(1,...S.map(z=>z[1]||0)));
 }
-// مقاعد المؤسسين: نفس عداد السيرفر، ومعه كم مقعد راح لتجربة مجانية
+// مقاعد المؤسسين: نفس عداد السيرفر (التجارب المجانية وتجارب TestFlight ما تاخذ مقعد)
+const SEATS=70;
 function drawSeats(){
   const d=lastDash; if(!d||!lastBiz) return; const old=$("seats"); if(old) old.remove();
-  const n=d.founders||0,all=n+(d.founders_left||0),el=document.createElement("div"); el.className="k gold"; el.id="seats";
-  el.innerHTML=`<span>مقاعد المؤسسين</span><b class="num">${fmt(n)}</b><small>${esc(`باقي ${fmt(d.founders_left)}${d.founders_free?` · منها ${fmt(d.founders_free)} تجربة مجانية`:""} · زد ${fmt(d.founders_zid)}`)}</small><div class="meter"><i style="width:${all?Math.round(n*100/all):0}%"></i></div>`;
+  const left=+d.founders_left||0,n=Math.max(0,SEATS-left),el=document.createElement("div"); el.className="k gold"; el.id="seats";
+  el.innerHTML=`<span>مقاعد المؤسسين</span><b class="num">${fmt(n)}</b><small>${esc(`باقي ${fmt(left)} من ${SEATS} · زد ${fmt(d.founders_zid)}`)}</small><div class="meter"><i style="width:${Math.round(n*100/SEATS)}%"></i></div>`;
   $("money").appendChild(el);
 }
 
