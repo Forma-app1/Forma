@@ -116,7 +116,7 @@ function saveLocal(){if(!PF.saveJSON(STORE,S))toast("ما قدرنا نحفظ. �
 function save(){S._ts=Date.now();saveLocal();if(CL)CL.sync.changed();pingUsage()}
 const day=k=>(S.days[k]=S.days[k]||{food:[],weight:null});
 /* عداد الاستخدام: يرسل مرة باليوم، ويتحدث لو سجّل أكل أو تمرين. النسخة الخاصة ما ترسل */
-const VER="5.0.16";
+const VER="5.0.17";
 function pingUsage(){
   if(!CL||!CL.ping||CFG.store)return;
   try{if(navigator.onLine===false)return;
@@ -683,7 +683,8 @@ function vFood(){
   const left=g.kcal-t.k,over=left<0,pl=Math.max(g.p-t.p,0);
   const prev=foodDay===today()?"أمس":"اليوم اللي قبله";
   const bar=(cls,v,goal)=>`<div class="fs-m ${cls}"><div class="fs-mt"><i>${cls==="mp"?"P":cls==="mc"?"C":"F"}</i><b class="num">${fmt(v)}</b><span class="num">/${goal}</span></div><div class="fs-mb"><i style="width:${clamp(v/goal*100,0,100)}%"></i></div></div>`;
-  const used=MEALS.filter(m=>entries.some(e=>e.meal===m));
+  // أي وجبة زادها من التطبيق (بعد التمرين مثلا) تطلع بعد الأربع
+  const used=[...new Set(MEALS.concat(entries.map(e=>e.meal||"سناك")))].filter(m=>entries.some(e=>(e.meal||"سناك")===m));
   return `
   <div class="fsum">
     <div class="fs-top"><button id="prevD" class="fs-nav" aria-label="اليوم السابق">→</button>
@@ -699,8 +700,8 @@ function vFood(){
   <div id="results"></div>
   <div class="card stack flog">
     <div class="row"><h2>${foodDay===today()?"أكلك اليوم":"أكل "+label}</h2><span class="sub num">${fmt(t.k)} سعرة</span></div>
-    ${used.length?used.map(m=>{const es=entries.map((e,i)=>({e,i})).filter(o=>o.e.meal===m),tm=es.reduce((a,o)=>{const x=macrosOf(eFood(o.e),o.e.amt);a.k+=x.k;a.p+=x.p;a.c+=x.c;a.f+=x.f;return a},{k:0,p:0,c:0,f:0});
-      return `<div class="meal-g m${MEALS.indexOf(m)}"><div class="meal-h"><h3>${m} <span class="sub num">${fmt(tm.k)}</span> ${mx(tm.p,tm.c,tm.f)}</h3><button class="ghost" data-savemeal="${m}">احفظها كوجبة</button></div>${es.map(o=>{const f=eFood(o.e),mm=macrosOf(f,o.e.amt);
+    ${used.length?used.map(m=>{const es=entries.map((e,i)=>({e,i})).filter(o=>(o.e.meal||"سناك")===m),tm=es.reduce((a,o)=>{const x=macrosOf(eFood(o.e),o.e.amt);a.k+=x.k;a.p+=x.p;a.c+=x.c;a.f+=x.f;return a},{k:0,p:0,c:0,f:0});
+      return `<div class="meal-g m${MEALS.includes(m)?MEALS.indexOf(m):3}"><div class="meal-h"><h3>${esc(m)} <span class="sub num">${fmt(tm.k)}</span> ${mx(tm.p,tm.c,tm.f)}</h3><button class="ghost" data-savemeal="${esc(m)}">احفظها كوجبة</button></div>${es.map(o=>{const f=eFood(o.e),mm=macrosOf(f,o.e.amt);
         return `<div class="item fi"><span class="n">${esc(f.n)}<small>${f.src==="photo"?`من صورة${f.g?" · "+fmt(f.g)+" جم":""}`:amtLabel(f,o.e.amt)}${f.store&&RESTS.includes(f.store)?" · "+esc(f.store):""}${estS(f)}</small>${mx(mm.p,f.c==null?null:mm.c,f.f==null?null:mm.f)}</span><span class="kc num">${fmt(mm.k)}<small>سعرة</small></span><button class="del" data-del="${o.i}" aria-label="احذف ${esc(f.n)}">×</button></div>`}).join("")}</div>`}).join("")
       :`<div class="empty">ما سجلت شي ${foodDay===today()?"اليوم":""}. اكتب وش أكلت فوق.</div>`}
     <button id="copyY" class="ghost">${entries.length?`أضف أكل ${prev} هنا`:`نفس أكل ${prev}؟ انسخه بضغطة`}</button>
@@ -711,7 +712,7 @@ function renderResults(){
   const box=$("#results");if(!box)return;
   const qq=q.trim(),all=FOODS.concat(S.custom);let html="";
   if(qq){
-    const words=qq.split(/\s+/);
+    const words=qq.split(/\s+/).map(w=>/^(بيتي|بيتية|بيتيه|منزلية|منزليه)$/.test(w)?"منزلي":w);
     let found=window.FORMA_SAY?FORMA_SAY.search(qq,{foods:all,stores:[...RESTS,"الحطب","المراعي","ندى"],recent:S.recent}):[];
     if(!found.length)found=all.filter(f=>words.every(w=>(f.n+" "+(f.store||"")+" "+f.cat).includes(w)));
     const multi=words.length>2;
