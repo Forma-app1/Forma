@@ -712,7 +712,7 @@ function renderResults(){
   const box=$("#results");if(!box)return;
   const qq=q.trim(),all=FOODS.concat(S.custom);let html="";
   if(qq){
-    const words=qq.split(/\s+/);
+    const words=qq.split(/\s+/).map(w=>/^(بيتي|بيتية|بيتيه|منزلية|منزليه)$/.test(w)?"منزلي":w);
     let found=window.FORMA_SAY?FORMA_SAY.search(qq,{foods:all,stores:[...RESTS,"الحطب","المراعي","ندى"],recent:S.recent}):[];
     if(!found.length)found=all.filter(f=>words.every(w=>(f.n+" "+(f.store||"")+" "+f.cat).includes(w)));
     const multi=words.length>2;
